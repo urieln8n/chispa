@@ -235,6 +235,8 @@ function iniciar3D({ main, canvas, cfg, secciones, estados, defs, api, lenis, re
   const luzRelleno = new THREE.DirectionalLight(0xffffff, 0.7);
   luzRelleno.position.set(-4, 1.5, -3);
   escena.add(luzClave, luzRelleno);
+  // Ganchos para escenas propias de cada web (por ejemplo, el túnel de la tienda de Lumbrera)
+  api.escena = escena; api.camara = camara; api.renderer = renderer;
 
   // Jerarquía: raiz (ajuste móvil) > pivote (estado de scroll) > flotador (bob/giro/parallax) > objeto estrella
   //            raiz > raizExtras (parallax) > grupo de cada objeto adicional (estado de scroll) > nodo
@@ -883,6 +885,7 @@ function iniciar3D({ main, canvas, cfg, secciones, estados, defs, api, lenis, re
       sombra.position.set(pivote.position.x, pivote.position.y - 1.25 * pivote.scale.y, pivote.position.z);
       sombra.material.opacity = 0.32 * clamp(estado.luz, 0, 1) * opEstrella;
     }
+    if (api.antesDeDibujar) { try { api.antesDeDibujar({ t, dt, progreso, camara, escena }); } catch (e) { avisar('antesDeDibujar:', e.message); api.antesDeDibujar = null; } }
     renderer.render(escena, camara);
   }
 

@@ -236,6 +236,154 @@ function sudadera(colorTela = '#E6D8BF', colorCordon = '#F6F0E4') {
   return g;
 }
 
+
+// ---------- SUDADERA v2: torso + mangas en tubo + canalé en relieve + cuello + capucha ----------
+function tubo(puntos, radio, { anillo = 40, pasos = 90, rz = 0.86, colf = null, arrugas = null } = {}) {
+  const curva = new THREE.CatmullRomCurve3(puntos.map(p => new THREE.Vector3(...p)), false, 'centripetal');
+  const fr = curva.computeFrenetFrames(pasos, false);
+  const pos = [], col = [], uv = [], idx = [];
+  for (let i = 0; i <= pasos; i++) {
+    const t = i / pasos, c = curva.getPointAt(t), n = fr.normals[i], b = fr.binormals[i];
+    for (let j = 0; j < anillo; j++) {
+      const a = j / anillo * Math.PI * 2;
+      let r = radio(t, a); if (arrugas) r *= 1 + arrugas(t, a);
+      const v = c.clone().addScaledVector(n, Math.cos(a) * r).addScaledVector(b, Math.sin(a) * r * rz);
+      pos.push(v.x, v.y, v.z); const k = colf ? colf(t, a) : 1; col.push(k, k, k); uv.push(j / anillo * 3, t * 8);
+    }
+  }
+  for (let i = 0; i < pasos; i++) for (let j = 0; j < anillo; j++) {
+    const a = i * anillo + j, b2 = i * anillo + (j + 1) % anillo, c2 = (i + 1) * anillo + j, d = (i + 1) * anillo + (j + 1) % anillo;
+    idx.push(a, c2, b2, b2, c2, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  // si las normales salen hacia dentro, se invierte el orden
+  return { g, curva, fr };
+}
+function invertirSiHaceFalta(g, centro) {
+  const p = g.attributes.position, n = g.attributes.normal; let dentro = 0;
+  for (let i = 0; i < p.count; i += 7) { const dx = p.getX(i) - centro.x, dy = p.getY(i) - centro.y, dz = p.getZ(i) - centro.z; if (dx * n.getX(i) + dy * n.getY(i) + dz * n.getZ(i) < 0) dentro++; }
+  if (dentro > p.count / 14) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); }
+  return g;
+}
+function sudadera2(colorTela = '#E6D8BF', colorCordon = '#F6F0E4') {
+  // Torso caja oversize (hombro caído); las mangas son tubos aparte
+  const polyT = contorno([[100, 40], [90, 38], [82, 33], [70, 35], [57, 40], [50, 46], [49, 60], [52, 84], [55, 120], [56, 170], [56, 196], [78, 199], [100, 200]]);
+  const yHem = U(0, 184)[1];
+  const hombros = [[-0.44, 0.58], [0.44, 0.58]];
+  const zT = (x, y, d) => {
+    d = d ?? dist([x, y], polyT);
+    let z = perfil(d, 0.32, 0.19) + 0.055 * Math.min(d / 0.4, 1) ** 2;
+    z += 0.006 * ruido(x * 1.3, y * 1.3) * Math.min(d / 0.1, 1);
+    z += 0.008 * Math.sin(x * 9 + 1) * Math.exp(-((y - (yHem + 0.05)) ** 2) / 0.006); // ondulación sobre el canalé
+    return z;
+  };
+  const colT = (x, y) => {
+    let k = 1;
+    for (const [hx, hy] of hombros) { const d2 = (x - hx) ** 2 + (y - (hy - 0.22)) ** 2; k -= 0.18 * Math.exp(-d2 / 0.012); } // sombra en las axilas
+    k -= 0.08 * Math.exp(-((y - 0.6) ** 2) / 0.004) * (Math.abs(x) < 0.3 ? 1 : 0); // sombra bajo el cuello/capucha
+    return [k, k, k];
+  };
+  const torso = inflar(polyT, { s: 0.021, zf: zT, colf: colT });
+
+  // Canalé del bajo: banda que rodea el torso, con costillas en relieve
+  const bandaBajo = (() => {
+    const filas = 10, M = 220, y0 = U(0, 199)[1] + 0.005, y1 = yHem;
+    const xl = U(57, 0)[0] - 0.012, xr = -xl;
+    const pos = [], col = [], uv = [], idx = [];
+    for (let fi = 0; fi <= filas; fi++) {
+      const y = y0 + (y1 - y0) * fi / filas, cierre = Math.sin(Math.PI * fi / filas) * 0.004;
+      for (let j = 0; j < M; j++) {
+        const f = j < M / 2 ? j / (M / 2) : (M - j) / (M / 2), lado = j < M / 2 ? 1 : -1;
+        const x = xl + (xr - xl) * f;
+        const costilla = 0.0045 * (0.5 + 0.5 * Math.cos(x * 210));
+        const zz = lado * (zT(x, y1 + 0.02) * 0.97 + 0.008 + costilla + cierre);
+        pos.push(x * 1.012, y, zz); const k = 0.9 + 0.08 * (0.5 + 0.5 * Math.cos(x * 210)); col.push(k, k, k); uv.push(x * 5, y * 5);
+      }
+    }
+    for (let i = 0; i < filas; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M, c = (i + 1) * M + j, d = (i + 1) * M + (j + 1) % M; idx.push(a, b, c, b, d, c); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    return invertirSiHaceFalta(g, new THREE.Vector3(0, (y0 + y1) / 2, 0));
+  })();
+
+  // Mangas: del hombro al puño, con codo y arrugas; puño con canalé
+  const mangas = [-1, 1].map(lado => {
+    const P = [[0.40, 0.60, 0], [0.55, 0.42, 0.015], [0.63, 0.12, 0.05], [0.665, -0.18, 0.07], [0.665, -0.46, 0.06], [0.655, -0.62, 0.05]].map(([x, y, z]) => [x * lado, y, z]);
+    const radio = (t) => {
+      if (t > 0.86) return 0.071 + 0.004 * Math.sin((t - 0.86) / 0.14 * Math.PI);           // puño
+      if (t > 0.80) return 0.071 + (0.086 - 0.071) * (0.86 - t) / 0.06;                    // fruncido sobre el puño
+      return 0.135 - 0.05 * t + 0.01 * Math.sin(t * 9);                                     // de hombro a muñeca
+    };
+    const arrugas = (t, a) => {
+      if (t > 0.86) return 0.035 * Math.cos(a * 26);                                        // costillas del puño
+      const codo = Math.exp(-((t - 0.45) ** 2) / 0.004), muneca = Math.exp(-((t - 0.76) ** 2) / 0.003);
+      return 0.05 * codo * Math.sin(a * 3 + t * 40) + 0.07 * muneca * Math.sin(a * 2 + t * 70) + 0.012 * Math.sin(a * 5 + t * 23);
+    };
+    const colf = (t, a) => t > 0.86 ? 0.9 + 0.08 * (0.5 + 0.5 * Math.cos(a * 26)) : 1 - 0.12 * Math.exp(-((t - 0.02) ** 2) / 0.003) - 0.06 * Math.exp(-((t - 0.83) ** 2) / 0.0008);
+    const { g, curva } = tubo(P, radio, { arrugas, colf });
+    invertirSiHaceFalta(g, curva.getPointAt(0.5));
+    // abertura del puño (oscura)
+    const fin = curva.getPointAt(1), tg = curva.getTangentAt(1);
+    const tapa = new THREE.CircleGeometry(0.06, 24); tapa.lookAt(tg); tapa.translate(fin.x - tg.x * 0.004, fin.y - tg.y * 0.004, fin.z - tg.z * 0.004);
+    const cc = []; for (let i = 0; i < tapa.attributes.position.count; i++) cc.push(0.25, 0.25, 0.25);
+    tapa.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+    return [g, tapa];
+  }).flat();
+
+  // Cuello: un ribete redondo alrededor del escote
+  const cuello = (() => {
+    const pts = []; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; pts.push([Math.cos(a) * 0.17, 0.705 - 0.035 * Math.max(0, Math.sin(a)), Math.sin(a) * 0.095]); }
+    const curva = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), true);
+    const g = new THREE.TubeGeometry(curva, 96, 0.024, 12, true);
+    const cc = []; for (let i = 0; i < g.attributes.position.count; i++) cc.push(0.94, 0.94, 0.94);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+    return g;
+  })();
+
+  // Capucha caída sobre la espalda, con el interior más oscuro
+  const polyHood = contorno([[100, 18], [84, 19], [72, 26], [66, 40], [70, 56], [84, 68], [100, 72]], 260);
+  const capucha = inflar(polyHood, {
+    s: 0.02,
+    zf: (x, y, d) => perfil(d, 0.2, 0.085) + 0.006 * ruido(x * 2.5, y * 2.5) + 0.01 * Math.sin(x * 14) * Math.min(d / 0.08, 1),
+    colf: (x, y, lado) => { const k = lado > 0 && y > 0.66 ? 0.62 : (lado < 0 ? 1 - 0.1 * Math.exp(-((y - 0.42) ** 2) / 0.004) : 1); return [k, k, k]; },
+  });
+  capucha.translate(0, 0, -0.175);
+
+  // Bolsillo canguro con borde marcado
+  const polyBolsillo = contorno([[100, 132], [80, 132], [71, 140], [67, 170], [73, 177], [100, 177]], 220);
+  const bolsillo = inflar(polyBolsillo, {
+    s: 0.018, dosCaras: false,
+    base: (x, y) => zT(x, y) + 0.003,
+    zf: (x, y, d) => perfil(d, 0.05, 0.024),
+    colf: (x, y) => { const d = dist([x, y], polyBolsillo); const k = d < 0.012 ? 0.82 : (d < 0.02 ? 0.95 : 1); return [k, k, k]; },
+  });
+
+  const geos = [torso, bandaBajo, ...mangas, cuello, capucha, bolsillo].map(g => { if (!g.attributes.uv) { const n = g.attributes.position.count; g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(n * 2).fill(0), 2)); } return g.index ? g : g; });
+  const tela = new THREE.Mesh(mergeGeometries(geos.map(g => g.index ? g : g.toNonIndexed ? g : g)), telaMat(colorTela)); tela.name = 'tela';
+  const grupo = new THREE.Group(); grupo.name = 'sudadera'; grupo.add(tela);
+
+  // Cordones con ojales metálicos
+  const cordon = new THREE.MeshStandardMaterial({ color: colorCordon, roughness: 0.7 });
+  const metal = new THREE.MeshStandardMaterial({ color: '#C9A15A', metalness: 0.7, roughness: 0.3 });
+  for (const lado of [-1, 1]) {
+    const pts = [[100 + lado * 4.5, 42], [100 + lado * 5.5, 56], [100 + lado * 7, 72], [100 + lado * 6, 90]].map(([px, py]) => { const [x, y] = U(px, py); return new THREE.Vector3(x, y, zT(x, y) + 0.012); });
+    const tuboC = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.0075, 8), cordon); tuboC.name = 'cordon';
+    const fin = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.035, 10), metal); fin.position.copy(pts[3]).add(new THREE.Vector3(0, -0.015, 0)); fin.name = 'puntera';
+    const ojal = new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.0035, 8, 20), metal); ojal.position.copy(pts[0]).add(new THREE.Vector3(0, -0.005, 0.002)); ojal.name = 'ojal';
+    grupo.add(tuboC, fin, ojal);
+  }
+  const zs = (x, y) => zT(x, y);
+  const pecho = calca(logoPecho(), [U(113, 0)[0], U(0, 76)[1], U(129, 0)[0], U(0, 60)[1]], zs, 1, 16); pecho.name = 'logo-pecho';
+  const esp = calca(espaldaLampara(), [U(66, 0)[0], U(0, 170)[1], U(134, 0)[0], U(0, 96)[1]], zs, -1); esp.name = 'estampado-espalda';
+  grupo.add(pecho, esp);
+  return grupo;
+}
+
 // ---------- CAMISETA ----------
 function camiseta() {
   const poly = contorno([[100, 38], [90, 36], [82, 31], [70, 33], [54, 39], [42, 46], [27, 76], [38, 84], [48, 87], [56, 80], [58, 110], [58, 160], [57, 199], [80, 202], [100, 203]]);
@@ -272,10 +420,10 @@ await document.fonts.load('240px Anton'); await document.fonts.load('italic 500 
 const MODO = new URLSearchParams(location.search).get('modo');
 if (MODO === 'noche') {
   INK = '#F4F1EA'; AMBAR = '#F2C46B'; PAPEL = '#2A2163'; VERSO = '#B9B2D9'; CIRCULO = '#F2C46B'; LLAMA = '#1B1640';
-  const s = sudadera('#17133A', '#F2C46B');
+  const s = sudadera2('#17133A', '#F2C46B');
   window.__out = { 'sudadera-noche': await glb(s), 'poster-noche': foto(s, -0.35), n_frente: foto(s, 0, { alfa: false }), n_espalda: foto(s, Math.PI, { alfa: false }) };
 } else {
-  const s = sudadera(), t = camiseta();
-  window.__out = { sudadera: await glb(s), camiseta: await glb(t), poster: foto(s, -0.35), v_frente: foto(s, 0, { alfa: false }), v_espalda: foto(s, Math.PI, { alfa: false }) };
+  const s = sudadera2(), t = camiseta();
+  window.__out = { sudadera: await glb(s), camiseta: await glb(t), poster: foto(s, -0.35), v_frente: foto(s, 0, { alfa: false }), v_espalda: foto(s, Math.PI, { alfa: false }), v_tres: foto(s, -0.6, { alfa: false }), v_det: foto(s, -0.3, { alfa: false, cam: [0.3, -0.2, 1.7] }) };
 }
 window.__listo = true;
