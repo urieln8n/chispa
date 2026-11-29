@@ -238,7 +238,7 @@ async function cargarContactos() {
   CONTACTOS = await api('contactos');
   $('#n-contactos').textContent = CONTACTOS.length ? `(${CONTACTOS.length})` : '';
   $('#lista-contactos').innerHTML = CONTACTOS.length ? CONTACTOS.map(c => `<div class="pack"><div>
-      <b>${c.tipo === 'oracion' ? '🙏 Petición de oración' : c.tipo === 'solicitud' ? '📩 Solicitud desde la web' + (c.evento ? ' · ' + esc(c.evento) : '') : '💬 Quiere saber más'}</b> · <span class="info">${new Date(c.fecha).toLocaleString('es-ES')} · ${esc(c.actividad || '')}</span>
+      <b>${c.tipo === 'testimonio' ? '✍️ Testimonio para el blog' : c.tipo === 'oracion' ? '🙏 Petición de oración' : c.tipo === 'solicitud' ? '📩 Solicitud desde la web' + (c.evento ? ' · ' + esc(c.evento) : '') : '💬 Quiere saber más'}</b> · <span class="info">${new Date(c.fecha).toLocaleString('es-ES')} · ${esc(c.actividad || '')}</span>
       <div>${esc(c.nombre || 'Sin nombre')}${c.contacto ? ' · <b>' + esc(c.contacto) + '</b>' : ''}</div>
       ${c.mensaje ? `<div class="info" style="white-space:pre-wrap">${esc(c.mensaje)}</div>` : ''}</div>
       <button class="btn sec peq" data-borrar="${c.id}">Borrar</button></div>`).join('') : '<p class="info">Todavía no ha llegado ninguno.</p>';
@@ -247,7 +247,7 @@ async function cargarContactos() {
 $('#b-contactos').onclick = () => { abrir('caja-contactos'); cargarContactos(); };
 $('#b-cont-csv').onclick = () => {
   const e = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const csv = '\uFEFF' + [['Fecha', 'Tipo', 'Nombre', 'Contacto', 'Mensaje', 'Actividad'], ...CONTACTOS.map(c => [new Date(c.fecha).toLocaleString('es-ES'), c.tipo === 'oracion' ? 'Oración' : c.tipo === 'solicitud' ? 'Solicitud web' + (c.evento ? ' (' + c.evento + ')' : '') : 'Saber más', c.nombre, c.contacto, c.mensaje, c.actividad])].map(f => f.map(e).join(';')).join('\r\n');
+  const csv = '\uFEFF' + [['Fecha', 'Tipo', 'Nombre', 'Contacto', 'Mensaje', 'Actividad'], ...CONTACTOS.map(c => [new Date(c.fecha).toLocaleString('es-ES'), c.tipo === 'testimonio' ? 'Testimonio' : c.tipo === 'oracion' ? 'Oración' : c.tipo === 'solicitud' ? 'Solicitud web' + (c.evento ? ' (' + c.evento + ')' : '') : 'Saber más', c.nombre, c.contacto, c.mensaje, c.actividad])].map(f => f.map(e).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'contactos.csv'; a.click();
 };
 $('#b-cont-borrar').onclick = async () => {

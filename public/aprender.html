@@ -381,6 +381,7 @@
   </ol>
   <h3>Aprende por temas</h3>
   <p>Lo que la Biblia dice sobre tu vida: <b>familia</b>, <b>oración</b>, <b>fe</b>, <b>ansiedad</b>, <b>perdón</b>, <b>finanzas</b>, <b>matrimonio</b>, <b>trabajo</b>, <b>amistad</b> y <b>evangelismo</b>. 30 preguntas por tema, solo con versículos de ese tema, en tres lecciones: Lo básico, Profundiza y Ponlo en práctica. <a href="/?temas">Ver los temas</a>.</p>
+  <p>En el <a href="/blog/">blog</a>: <a href="/blog/que-dice-la-biblia-sobre-la-ansiedad">qué dice la Biblia sobre la ansiedad</a> · <a href="/blog/que-dice-la-biblia-sobre-el-perdon">sobre el perdón</a> · <a href="/blog/que-dice-la-biblia-sobre-la-familia">sobre la familia</a>.</p>
   <h3>Cómo se usa</h3>
   <ul>
     <li><b>Solo:</b> sigue el camino de lecciones, gana puntos y mantén tu racha diaria. Las preguntas que fallas quedan guardadas para repasarlas.</li>
@@ -1034,6 +1035,7 @@ async function verTemas() {
   APP.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => verTema(b.dataset.tema));
   scrollTo(0, 0);
 }
+const ARTICULO_TEMA = { ansiedad: 'que-dice-la-biblia-sobre-la-ansiedad', perdon: 'que-dice-la-biblia-sobre-el-perdon', familia: 'que-dice-la-biblia-sobre-la-familia' };
 async function verTema(id) {
   ruta('tema', id);
   APP.dataset.vista = 'temas';
@@ -1049,6 +1051,7 @@ async function verTema(id) {
         <span class="tl-txt"><b>${esc(l.titulo)}</b><small>${l.preguntas.length} preguntas${h ? ` · <span class="tema-est">${'★'.repeat(h.estrellas)}${'☆'.repeat(3 - h.estrellas)}</span>` : ''}</small></span>
         <span class="tl-accion">${h ? 'Repetir' : li === sig ? 'Empezar' : 'Jugar'}</span>
       </button>`; }).join('')}</div>
+    ${ARTICULO_TEMA[t.id] ? `<a class="tienda-entrada" href="/blog/${ARTICULO_TEMA[t.id]}"><span class="te-ico" aria-hidden="true">📝</span><span class="te-txt"><small>En el blog</small><b>Qué dice la Biblia sobre ${esc(t.nombre.toLowerCase())}</b><span>Los versículos explicados, con ejemplos y preguntas frecuentes</span></span><span aria-hidden="true" style="color:var(--ambar);font-size:1.3rem">→</span></a>` : ''}
     <div class="partida tema-grupo"><h2>👥 Jugar en grupo</h2>
       <p class="pie" style="opacity:1;margin:.2rem 0 0">Pon esta pantalla en la tele o el proyector: cada persona responde desde su móvil con el PIN. Ideal para células y grupos de jóvenes.</p>
       <div class="cantidades tres" role="radiogroup" aria-label="Número de preguntas">${[10, 20, 30].map(n => `<button class="cant${n === CANT_T ? ' sel' : ''}" role="radio" aria-checked="${n === CANT_T}" data-nt="${n}">${n} preguntas</button>`).join('')}</div>

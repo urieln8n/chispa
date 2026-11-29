@@ -155,13 +155,16 @@ async function atender(req, env) {
       if (env.MARCA === 'fe' && ruta === '/google4d510a5713a71d14.html') return new Response('google-site-verification: google4d510a5713a71d14.html', { headers: { 'content-type': 'text/html; charset=utf-8' } });
       // Libros publicados de Lumbrera (para el sitemap y llms.txt: se actualizan solos al añadir un libro)
       const librosFe = async () => { try { return (await env.ASSETS.fetch(new Request(new URL('/biblia/libros.json', url))).then(r => r.json())).libros.filter(b => b.preguntas); } catch { return []; } };
+      const blogFe = async () => { try { return (await env.ASSETS.fetch(new Request(new URL('/blog/articulos.json', url))).then(r => r.json())).articulos; } catch { return []; } };
       if (ruta === '/llms.txt' && env.MARCA === 'fe') {
         const ls = await librosFe(), total = ls.reduce((a, b) => a + b.preguntas, 0);
-        const extra = `\n## Preguntas bíblicas con respuestas (${total})\nCada página tiene las preguntas de un libro con su respuesta, una explicación breve y la cita (enlace a la Reina-Valera 1960).\n- Índice: ${url.origin}/preguntas\n` + ls.map(b => `- ${b.nombre} (${b.preguntas} preguntas): ${url.origin}/preguntas/${b.id}`).join('\n') + '\n';
+        const arts = await blogFe();
+        const blog = arts.length ? `\n## Blog: lo que dice la Biblia sobre tu vida\nArtículos con respuesta corta, versículos explicados (Reina-Valera 1960), ejemplos bíblicos, preguntas frecuentes y un mini quiz.\n- Índice: ${url.origin}/blog/\n` + arts.map(a => `- ${a.titulo}: ${url.origin}/blog/${a.slug}`).join('\n') + '\n' : '';
+        const extra = blog + `\n## Preguntas bíblicas con respuestas (${total})\nCada página tiene las preguntas de un libro con su respuesta, una explicación breve y la cita (enlace a la Reina-Valera 1960).\n- Índice: ${url.origin}/preguntas\n` + ls.map(b => `- ${b.nombre} (${b.preguntas} preguntas): ${url.origin}/preguntas/${b.id}`).join('\n') + '\n';
         return new Response(LLMS_LUMBRERA.replaceAll('{{ORIGEN}}', url.origin) + extra, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
       }
       if (ruta === '/sitemap.xml') {
-        const urls = env.MARCA === 'fe' ? ['/', '/grupos', '/lider', '/preguntas', ...(await librosFe()).map(b => '/preguntas/' + b.id), '/jugar', '/privacidad'] : ['/', '/privacidad'];
+        const urls = env.MARCA === 'fe' ? ['/', '/grupos', '/lider', '/preguntas', ...(await librosFe()).map(b => '/preguntas/' + b.id), '/blog/', ...(await blogFe()).map(a => '/blog/' + a.slug), '/jugar', '/privacidad'] : ['/', '/privacidad'];
         return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => `<url><loc>${url.origin}${u}</loc></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
       }
       // Las páginas de preguntas son solo de Lumbrera
@@ -421,6 +424,20 @@ async function api(req, env, url, ruta) {
     const ok = await st.guardarContacto({ tipo, pin, actividad: String(b.actividad || '').slice(0, 200),
       nombre: String(b.nombre || '').trim().slice(0, 80), contacto, mensaje: String(b.mensaje || '').trim().slice(0, 1000) });
     return ok ? json({ ok: true }) : json({ error: 'No se ha podido guardar ahora mismo' }, 503);
+  }
+
+  // Lumbrera: testimonios del blog (se guardan con los contactos, solo con permiso, y se revisan antes de publicar)
+  if (ruta === 'testimonio' && m === 'POST') {
+    if (env.MARCA !== 'fe') return json({ error: 'No disponible' }, 404);
+    const b = await cuerpo();
+    if (b.web) return json({ ok: true }); // campo trampa para bots
+    if (b.consentimiento !== true) return json({ error: 'Necesitamos tu permiso para guardar tu testimonio' }, 400);
+    const mensaje = String(b.mensaje || '').trim().slice(0, 3000);
+    if (mensaje.length < 40) return json({ error: 'Cuéntanos un poco más (al menos 40 caracteres)' }, 400);
+    const publicar = b.publicar === 'anonimo' ? 'anónimo' : 'con nombre';
+    const ok = await st.guardarContacto({ tipo: 'testimonio', actividad: 'Blog · publicar ' + publicar,
+      nombre: String(b.nombre || '').trim().slice(0, 80), contacto: String(b.contacto || '').trim().slice(0, 120), mensaje });
+    return ok ? json({ ok: true }) : json({ error: 'No se ha podido guardar ahora mismo. Prueba más tarde.' }, 503);
   }
 
   if (ruta === 'solicitud' && m === 'POST') {
