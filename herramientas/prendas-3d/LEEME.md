@@ -10,4 +10,4 @@ Para cambiar una frase, edita `espaldaLampara()` o `espaldaHijos()` en `gen.js`.
 
 `python3 correr.py noche` crea la sudadera azul noche (colores de la app) con el estampado en crema y ámbar.
 
-Los GLB se comprimen con Meshopt antes de subirlos: `npx gltf-transform meshopt out/sudadera.glb out/sudadera.opt.glb --level medium`.
+Los GLB se comprimen antes de subirlos (Meshopt + texturas WebP, hay que tener `sharp` instalado): `npx gltf-transform optimize out/sudadera.glb out/sudadera.opt.glb --compress meshopt --texture-compress webp --texture-size 1024 --simplify false`. `python3 correr.py colores` genera la amarilla y la morada.

@@ -74,13 +74,13 @@
   <canvas id="escena3d"></canvas>
 
   <main data-motor3d
-        data-modelo="../assets/sudadera.glb"
+        data-giro="vaiven" data-modelo="../assets/sudadera.glb"
         data-acento="#F2C46B"
         data-fondo="#1B1640"
         data-poster="../assets/poster.webp"
         data-objetos='[
-          {"id":"salvia","tipo":"copia","de":"estrella","color":"#7E9474"},
-          {"id":"arena","tipo":"copia","de":"estrella","color":"#B4925E"},
+          {"id":"amarilla","tipo":"glb","src":"../assets/sudadera-amarilla.glb"},
+          {"id":"morada","tipo":"glb","src":"../assets/sudadera-morada.glb"},
           {"id":"camiseta","tipo":"glb","src":"../assets/camiseta.glb"},
           {"id":"logo","tipo":"logo","src":"../assets/logo.svg"},
           {"id":"luz","tipo":"particulas","cantidad":70,"tamano":0.06}
@@ -88,7 +88,7 @@
 
     <!-- 1 · Apertura: la sudadera gira sola sobre el titular -->
     <section id="inicio" class="m3d-seccion m3d-seccion--centro m3d-seccion--hero"
-             data-3d='{"rot":[0,0,0],"pos":[0,0.8,0],"escala":0.72,"cam":[0,0,6.6],"mira":[0,0,0],"explota":0,"luz":1,"opacidad":1,"color":"#DCCBAA",
+             data-3d='{"rot":[0,0,0],"pos":[0,0.8,0],"escala":0.72,"cam":[0,0,6.6],"mira":[0,0,0],"explota":0,"luz":1,"opacidad":1,
                        "objetos":{"luz":{"opacidad":0.45}}}'>
       <div class="m3d-hero-entra">
         <span class="m3d-etiqueta">Lumbrera · ropa con raíz bíblica</span>
@@ -124,17 +124,17 @@
       </ol>
     </section>
 
-    <!-- 4 · Colores: la sudadera se multiplica en tres tonos tierra -->
+    <!-- 4 · Colores: la sudadera en los tres colores de Lumbrera -->
     <section id="coleccion" class="m3d-seccion m3d-seccion--izq"
              data-3d='{"rot":[0,-18,0],"pos":[0.55,-0.05,0],"escala":0.78,"cam":[0,0,6],"mira":[0,0,0],"luz":1,
-                       "objetos":{"salvia":{"pos":[1.35,-0.05,-0.15],"rot":[0,-28,0],"escala":0.78,"opacidad":1},
-                                  "arena":{"pos":[2.15,-0.05,-0.3],"rot":[0,-38,0],"escala":0.78,"opacidad":1}}}'>
+                       "objetos":{"amarilla":{"pos":[1.35,-0.05,-0.15],"rot":[0,-28,0],"escala":0.78,"opacidad":1,"movil":{"pos":[-0.5,0.02,-0.9],"rot":[0,22,0],"escala":0.62}},
+                                  "morada":{"pos":[2.15,-0.05,-0.3],"rot":[0,-38,0],"escala":0.78,"opacidad":1,"movil":{"pos":[0.7,0.02,-0.9],"rot":[0,-34,0],"escala":0.62}}}}'>
       <span class="m3d-etiqueta m3d-reveal">La colección</span>
-      <h2 class="m3d-titulo m3d-reveal">Tres tonos tierra</h2>
+      <h2 class="m3d-titulo m3d-reveal">Tres colores, una luz</h2>
       <div class="colores m3d-reveal">
-        <span><i style="background:#DCCBAA"></i>Crema</span>
-        <span><i style="background:#7E9474"></i>Salvia</span>
-        <span><i style="background:#B4925E"></i>Arena</span>
+        <span><i style="background:#F1EEE7"></i>Blanca</span>
+        <span><i style="background:#EDB134"></i>Amarilla</span>
+        <span><i style="background:#2A2163;box-shadow:0 0 0 1.5px #B9B2D9"></i>Morada</span>
       </div>
       <ul class="lista m3d-reveal">
         <li><span>Sudadera oversize gruesa</span><b>59,90 €</b></li>
@@ -147,7 +147,7 @@
     <!-- 5 · La camiseta -->
     <section id="camiseta" class="m3d-seccion m3d-seccion--der"
              data-3d='{"pos":[-1.6,-0.05,-0.5],"escala":0.6,"opacidad":0,
-                       "objetos":{"salvia":{"opacidad":0},"arena":{"opacidad":0},
+                       "objetos":{"amarilla":{"opacidad":0},"morada":{"opacidad":0},
                                   "camiseta":{"pos":[-1.25,0,0],"rot":[0,195,0],"escala":1.05,"opacidad":1}}}'>
       <span class="m3d-etiqueta m3d-reveal">Camiseta «Hijos de luz»</span>
       <h2 class="m3d-titulo m3d-reveal">Para el verano y para debajo</h2>
@@ -184,7 +184,7 @@
     <!-- 8 · Cierre -->
     <section id="cierre" class="m3d-seccion m3d-seccion--centro m3d-seccion--abajo"
              data-3d='{"rot":[0,360,0],"pos":[-0.55,1.15,0],"escala":0.45,"cam":[0,0,6.6],"mira":[0,0,0],"opacidad":1,"luz":1.15,
-                       "objetos":{"logo":{"pos":[0.6,1.2,0],"rot":[0,0,0],"escala":0.28,"opacidad":1},"luz":{"opacidad":0.5}}}'>
+                       "objetos":{"logo":{"pos":[0.6,1.2,0],"rot":[0,0,0],"escala":0.28,"opacidad":1,"movil":{"pos":[0.42,0.5,0],"escala":0.2}},"luz":{"opacidad":0.5}}}'>
       <span class="m3d-etiqueta m3d-reveal">Muy pronto</span>
       <h2 class="m3d-titulo m3d-titulo--xl m3d-reveal">La tienda abre muy pronto</h2>
       <p class="m3d-texto m3d-texto--grande m3d-reveal">Estamos preparando las primeras prendas. Escríbeme por Instagram y te aviso el primero.</p>

@@ -15,7 +15,8 @@ function montar(api) {
   const grupo = new THREE.Group(); grupo.name = 'tunel'; grupo.renderOrder = -1;
   escena.add(grupo);
 
-  const mat = (color, opacidad) => new THREE.LineBasicMaterial({ color, transparent: true, opacity: opacidad, fog: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mats = [];
+  const mat = (color, opacidad) => { const m = new THREE.LineBasicMaterial({ color, transparent: true, opacity: opacidad, fog: true, depthWrite: false, blending: THREE.AdditiveBlending }); m.userData.base = opacidad; mats.push(m); return m; };
 
   // Anillos (se mueven hacia la cámara y vuelven al fondo)
   const circulo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 129 }, (_, i) => { const a = i / 128 * Math.PI * 2; return new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R, 0); }));
@@ -58,7 +59,10 @@ function montar(api) {
     }
     for (const h of haces) h.position.z = envolver(h.userData.base + avance * 1.6 + tt * 5 * h.userData.vel);
     grupo.rotation.z = progreso * Math.PI * 0.7 + tt * 0.025;
-    luz.material.opacity = 0.45 + 0.2 * Math.sin(tt * 0.8) * (reducido ? 0 : 1) + progreso * 0.25;
+    // Más luz al entrar (hero) y al llegar al final del camino (cierre); discreto en medio, para no tapar la ropa
+    const brillo = 0.75 + 1.1 * Math.exp(-progreso * 9) + 1.0 * Math.exp(-(1 - progreso) * 9);
+    for (const m of mats) m.opacity = Math.min(m.userData.base * brillo, 1);
+    luz.material.opacity = Math.min((0.4 + 0.15 * Math.sin(tt * 0.8) * (reducido ? 0 : 1)) * brillo, 1);
   };
 }
 

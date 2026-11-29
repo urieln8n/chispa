@@ -90,7 +90,8 @@ function textura(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE
 
 function punto() {  // mapa de normales de punto de jersey (repetible)
   const N = 256, c = lienzo(N, N), x = c.getContext('2d'), img = x.createImageData(N, N);
-  const alt = (u, v) => { const k = 24; const col = Math.abs(Math.sin(Math.PI * u * k)); const fila = 0.55 + 0.45 * Math.sin(2 * Math.PI * (v * k * 1.4 + (Math.floor(u * k) % 2) * 0.5)); return col * fila; };
+  const azar = new Float32Array(N * N).map((_, i) => Math.sin(i * 12.9898 + 78.233) * 43758.5453 % 1);
+  const alt = (u, v) => { const k = 24; const col = Math.abs(Math.sin(Math.PI * u * k)); const fila = 0.55 + 0.45 * Math.sin(2 * Math.PI * (v * k * 1.4 + (Math.floor(u * k) % 2) * 0.5)); const ii = ((Math.floor(v * N) % N + N) % N) * N + ((Math.floor(u * N) % N + N) % N); return col * fila + 0.18 * azar[ii]; };
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const u = i / N, v = j / N, e = 1 / N;
     const dx = (alt(u + e, v) - alt(u - e, v)) * 2, dy = (alt(u, v + e) - alt(u, v - e)) * 2;
@@ -169,8 +170,8 @@ function calca(c, [x0, y0, x1, y1], zsup, lado, n = 48) {
 
 function telaMat(color) {
   const oscuro = new THREE.Color(color).getHSL({}).l < 0.3;
-  const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.93, metalness: 0, vertexColors: true, sheen: oscuro ? 0.5 : 1, sheenRoughness: 0.75, sheenColor: new THREE.Color(oscuro ? '#2c2858' : '#ffffff'), envMapIntensity: oscuro ? 0.6 : 1 });
-  m.normalMap = punto(); m.normalScale = new THREE.Vector2(0.35, 0.35);
+  const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.93, metalness: 0, vertexColors: true, sheen: oscuro ? 0.5 : 1, sheenRoughness: 0.75, sheenColor: oscuro ? new THREE.Color('#2c2858') : (new THREE.Color(color).getHSL({}).s > 0.25 ? new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.25) : new THREE.Color('#ffffff')), envMapIntensity: oscuro ? 0.6 : 1 });
+  m.normalMap = punto(); m.normalScale = new THREE.Vector2(0.65, 0.65); m.roughness = 0.97; m.sheenRoughness = 0.6;
   return m;
 }
 
@@ -377,6 +378,42 @@ function sudadera2(colorTela = '#E6D8BF', colorCordon = '#F6F0E4') {
     const ojal = new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.0035, 8, 20), metal); ojal.position.copy(pts[0]).add(new THREE.Vector3(0, -0.005, 0.002)); ojal.name = 'ojal';
     grupo.add(tuboC, fin, ojal);
   }
+  // Pespuntes: costura visible alrededor del bolsillo y sobre el canalé del bajo
+  const colorHilo = new THREE.Color(colorTela).multiplyScalar(new THREE.Color(colorTela).getHSL({}).l < 0.3 ? 1.6 : 0.78);
+  const puntadas = [];
+  const coser = (pts) => {
+    const curva = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false);
+    const L = curva.getLength(), n = Math.floor(L / 0.013);
+    for (let i = 0; i < n; i++) {
+      const a = curva.getPointAt(i / n), b = curva.getPointAt(Math.min((i + 0.55) / n, 1));
+      const d = b.clone().sub(a), lg = d.length(); if (lg < 1e-5) continue;
+      const g = new THREE.CylinderGeometry(0.0017, 0.0017, lg, 5, 1);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+      g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+      puntadas.push(g);
+    }
+  };
+  {
+    const P = polyBolsillo, cx = P.reduce((s, p) => s + p[0], 0) / P.length, cy = P.reduce((s, p) => s + p[1], 0) / P.length;
+    const dentro = (x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    const zb = zT(cx, cy); const pts = [];
+    for (let i = 0; i < P.length; i += 3) {
+      const a = P[(i - 2 + P.length) % P.length], b = P[(i + 2) % P.length];
+      let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+      let x = P[i][0] + nx * 0.016, y = P[i][1] + ny * 0.016;
+      if (!dentro(x, y)) { x = P[i][0] - nx * 0.016; y = P[i][1] - ny * 0.016; }
+      pts.push([x, y, zT(x, y) + 0.003 + perfil(0.016, 0.05, 0.024) + 0.0012]);
+    }
+    pts.push(pts[0]); coser(pts);
+  }
+  for (const lado of [1, -1]) {
+    const y = yHem + 0.014, pts = [];
+    const xl = U(57, 0)[0] + 0.03;
+    for (let i = 0; i <= 60; i++) { const x = xl + (-2 * xl) * i / 60; pts.push([x, y, lado * (zT(x, y) + 0.0022)]); }
+    coser(pts);
+  }
+  if (puntadas.length) { const hilo = new THREE.Mesh(mergeGeometries(puntadas), new THREE.MeshStandardMaterial({ color: colorHilo, roughness: 0.85 })); hilo.name = 'pespuntes'; grupo.add(hilo); }
+
   const zs = (x, y) => zT(x, y);
   const pecho = calca(logoPecho(), [U(113, 0)[0], U(0, 76)[1], U(129, 0)[0], U(0, 60)[1]], zs, 1, 16); pecho.name = 'logo-pecho';
   const esp = calca(espaldaLampara(), [U(66, 0)[0], U(0, 170)[1], U(134, 0)[0], U(0, 96)[1]], zs, -1); esp.name = 'estampado-espalda';
@@ -418,12 +455,18 @@ function foto(obj, rotY, { w = 900, h = 1000, alfa = true, fondo = '#F3EDE2', ca
 
 await document.fonts.load('240px Anton'); await document.fonts.load('italic 500 64px Fraunces');
 const MODO = new URLSearchParams(location.search).get('modo');
-if (MODO === 'noche') {
+if (MODO === 'colores') {
+  INK = '#1B1640'; AMBAR = '#FFFFFF'; VERSO = '#2A2163'; CIRCULO = '#1B1640'; LLAMA = '#F2C46B';
+  const am = sudadera2('#EDB134', '#1B1640');
+  INK = '#F4F1EA'; AMBAR = '#F2C46B'; VERSO = '#D9D3F2'; CIRCULO = '#F2C46B'; LLAMA = '#2A2163';
+  const mo = sudadera2('#2A2163', '#F2C46B');
+  window.__out = { 'sudadera-amarilla': await glb(am), 'sudadera-morada': await glb(mo), c_am: foto(am, -0.35, { alfa: false, fondo: '#1B1640' }), c_mo: foto(mo, -0.35, { alfa: false, fondo: '#1B1640' }), c_am_e: foto(am, Math.PI, { alfa: false, fondo: '#1B1640' }), c_mo_e: foto(mo, Math.PI, { alfa: false, fondo: '#1B1640' }) };
+} else if (MODO === 'noche') {
   INK = '#F4F1EA'; AMBAR = '#F2C46B'; PAPEL = '#2A2163'; VERSO = '#B9B2D9'; CIRCULO = '#F2C46B'; LLAMA = '#1B1640';
   const s = sudadera2('#17133A', '#F2C46B');
   window.__out = { 'sudadera-noche': await glb(s), 'poster-noche': foto(s, -0.35), n_frente: foto(s, 0, { alfa: false }), n_espalda: foto(s, Math.PI, { alfa: false }) };
 } else {
-  const s = sudadera2(), t = camiseta();
+  const s = sudadera2('#F1EEE7', '#F6F0E4'), t = camiseta();
   window.__out = { sudadera: await glb(s), camiseta: await glb(t), poster: foto(s, -0.35), v_frente: foto(s, 0, { alfa: false }), v_espalda: foto(s, Math.PI, { alfa: false }), v_tres: foto(s, -0.6, { alfa: false }), v_det: foto(s, -0.3, { alfa: false, cam: [0.3, -0.2, 1.7] }) };
 }
 window.__listo = true;

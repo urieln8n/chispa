@@ -96,7 +96,8 @@ function leerEstados(secciones, defs = []) {
     }
     const { objetos: propios = {}, ...resto } = propio;
     const objetos = {};
-    for (const d of defs) objetos[d.id] = { ...anterior.objetos[d.id], ...(propios[d.id] || {}), arco: Number(propios[d.id]?.arco) || 0 };
+    // "movil" ({pos, rot, escala}) solo vale para su sección: no se hereda
+    for (const d of defs) objetos[d.id] = { ...anterior.objetos[d.id], ...(propios[d.id] || {}), arco: Number(propios[d.id]?.arco) || 0, movil: propios[d.id]?.movil };
     resto.arco = Number(resto.arco) || 0;
     for (const id of Object.keys(propios)) {
       if (!defs.some((d) => d.id === id)) avisar(`data-3d de la sección ${i + 1}: el objeto "${id}" no está en data-objetos.`);
@@ -704,9 +705,12 @@ function iniciar3D({ main, canvas, cfg, secciones, estados, defs, api, lenis, re
     };
     extras.forEach((ex, i) => {
       const o = e.objetos[ex.def.id];
-      plano[k(i, 'px')] = o.pos[0]; plano[k(i, 'py')] = o.pos[1]; plano[k(i, 'pz')] = o.pos[2];
-      plano[k(i, 'rx')] = o.rot[0] * RAD; plano[k(i, 'ry')] = o.rot[1] * RAD; plano[k(i, 'rz')] = o.rot[2] * RAD;
-      plano[k(i, 'es')] = o.escala; plano[k(i, 'op')] = clamp(Number(o.opacidad), 0, 1); plano[k(i, 'ti')] = o.color ? 1 : 0;
+      // En móvil, "movil" sustituye pos/rot/escala; la pos va en unidades reales (el render reduce x a 0,25 e y a 0,2)
+      const m = movil() && o.movil ? o.movil : null;
+      const pos = m?.pos ? [m.pos[0] / 0.25, m.pos[1] / 0.2, m.pos[2]] : o.pos, rot = m?.rot || o.rot, esc = m?.escala ?? o.escala;
+      plano[k(i, 'px')] = pos[0]; plano[k(i, 'py')] = pos[1]; plano[k(i, 'pz')] = pos[2];
+      plano[k(i, 'rx')] = rot[0] * RAD; plano[k(i, 'ry')] = rot[1] * RAD; plano[k(i, 'rz')] = rot[2] * RAD;
+      plano[k(i, 'es')] = esc; plano[k(i, 'op')] = clamp(Number(o.opacidad), 0, 1); plano[k(i, 'ti')] = o.color ? 1 : 0;
     });
     return plano;
   };

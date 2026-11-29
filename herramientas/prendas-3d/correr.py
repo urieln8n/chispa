@@ -13,7 +13,7 @@ try:
         pg.wait_for_function('window.__listo === true', timeout=180000)
         out = pg.evaluate('window.__out')
         for k, v in out.items():
-            if k in ('sudadera', 'camiseta', 'sudadera-noche'):
+            if k.startswith('sudadera') or k == 'camiseta':
                 open(f'out/{k}.glb', 'wb').write(base64.b64decode(v))
             else:
                 open(f'out/{k}.png', 'wb').write(base64.b64decode(v.split(',')[1]))
