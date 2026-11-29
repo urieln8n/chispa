@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lumbrera · Ropa (prueba sudadera azul noche)</title>
+  <meta name="description" content="Sudaderas y camisetas con frases bíblicas en español. Impresas bajo pedido en Barcelona. Muy pronto.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F3EDE2">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/",
+      "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.15.0/index.js",
+      "gsap/ScrollTrigger": "https://cdn.jsdelivr.net/npm/gsap@3.15.0/ScrollTrigger.js",
+      "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.mjs"
+    }
+  }
+  </script>
+
+  <link rel="stylesheet" href="../motor-3d/motor3d.css">
+  <style>
+    @font-face { font-family: Anton; src: url(../fonts/anton.woff2) format("woff2"); font-display: swap; }
+    @font-face { font-family: Fraunces; font-style: italic; font-weight: 500; src: url(../fonts/fraunces-italic.woff2) format("woff2"); font-display: swap; }
+    @font-face { font-family: Inter; font-weight: 400; src: url(../fonts/inter-400.woff2) format("woff2"); font-display: swap; }
+    @font-face { font-family: Inter; font-weight: 700; src: url(../fonts/inter-700.woff2) format("woff2"); font-display: swap; }
+    :root {
+      --m3d-fondo: #F3EDE2;
+      --m3d-texto: #2B2A2E;
+      --m3d-acento: #9C5B1E;
+      --m3d-sobre-acento: #F3EDE2;
+      --m3d-fuente: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --ambar: #E2B04A;
+      --tierra: #7A5C45;
+    }
+    .m3d-titulo { font-family: Anton, Impact, sans-serif; font-weight: 400; letter-spacing: .01em; text-transform: uppercase; line-height: 1; }
+    .m3d-cabecera__marca span { font-family: Anton, Impact, sans-serif; font-weight: 400; letter-spacing: .14em; font-size: 1.35rem; }
+    .m3d-boton { background: var(--m3d-texto); color: var(--m3d-fondo); letter-spacing: .06em; text-transform: uppercase; font-size: .9rem; }
+    .m3d-boton--fantasma { background: transparent; color: var(--m3d-texto); border-color: var(--m3d-texto); }
+    .versiculo { font-family: Fraunces, Georgia, serif; font-style: italic; font-size: clamp(1.15rem, 1.8vw, 1.5rem); color: var(--tierra); line-height: 1.45; margin: 1.2rem 0 .3rem; }
+    .cita { font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: var(--tierra); }
+    .aviso { background: var(--m3d-texto); color: var(--m3d-fondo); text-align: center; font-size: .78rem; font-weight: 700; letter-spacing: .14em; padding: .55rem 1rem; position: relative; z-index: 6; }
+    .colores { display: flex; gap: .7rem; margin: 1.2rem 0; flex-wrap: wrap; }
+    .colores span { display: inline-flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 700; }
+    .colores i { width: 1.4rem; height: 1.4rem; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
+    .lista { list-style: none; padding: 0; margin: 1.4rem 0; display: grid; gap: .6rem; }
+    .lista li { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid color-mix(in srgb, var(--m3d-texto) 18%, transparent); padding-bottom: .6rem; font-size: 1.02rem; }
+    .lista b { white-space: nowrap; }
+    .pack { border-radius: 1.2rem; padding: 1.2rem 1.4rem; background: var(--m3d-texto); color: var(--m3d-fondo); margin-top: .9rem; }
+    .pack.tierra { background: var(--tierra); }
+    .pack small { display: block; color: var(--ambar); font-weight: 700; letter-spacing: .12em; font-size: .72rem; }
+    .pack strong { display: block; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 1.7rem; letter-spacing: .02em; margin: .2rem 0; }
+    .pack s { opacity: .6; margin-left: .4rem; font-weight: 400; }
+    .pronto { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .14em; color: var(--tierra); border: 1.5px solid currentColor; border-radius: 999px; padding: .25rem .7rem; margin-top: 1rem; }
+    .m3d-pie a { color: inherit; }
+  </style>
+</head>
+<body>
+
+  <div class="m3d-intro" aria-hidden="true"><img src="../assets/logo.svg" alt=""></div>
+
+  <header class="m3d-cabecera">
+    <a class="m3d-cabecera__marca" href="#inicio">
+      <img src="../assets/logo.svg" alt="">
+      <span>LUMBRERA</span>
+    </a>
+    <a class="m3d-boton" href="#cierre">Avísame</a>
+  </header>
+
+  <canvas id="escena3d"></canvas>
+
+  <main data-motor3d
+        data-modelo="../assets/sudadera-noche.glb"
+        data-acento="#E2B04A"
+        data-fondo="#F3EDE2"
+        data-poster="../assets/poster-noche.webp"
+        data-objetos='[
+          {"id":"salvia","tipo":"copia","de":"estrella","color":"#DCCBAA"},
+          {"id":"arena","tipo":"copia","de":"estrella","color":"#7E9474"},
+          {"id":"camiseta","tipo":"glb","src":"../assets/camiseta.glb"},
+          {"id":"logo","tipo":"logo","src":"../assets/logo.svg"},
+          {"id":"luz","tipo":"particulas","cantidad":70,"tamano":0.06}
+        ]'>
+
+    <!-- 1 · Apertura: la sudadera gira sola sobre el titular -->
+    <section id="inicio" class="m3d-seccion m3d-seccion--centro m3d-seccion--hero"
+             data-3d='{"rot":[0,0,0],"pos":[0,0.8,0],"escala":0.72,"cam":[0,0,6.6],"mira":[0,0,0],"explota":0,"luz":1,"opacidad":1,
+                       "objetos":{"luz":{"opacidad":0.45}}}'>
+      <div class="m3d-hero-entra">
+        <span class="m3d-etiqueta">Lumbrera · ropa con raíz bíblica</span>
+        <h1 class="m3d-titulo m3d-titulo--xl m3d-split">Lleva la luz puesta</h1>
+        <p class="m3d-texto m3d-texto--grande">Sudaderas y camisetas con frases de la Biblia, en español. Para llevar la Palabra a la calle y que alguien te pregunte qué significa.</p>
+        <div class="m3d-botones">
+          <a class="m3d-boton m3d-pulso" href="#coleccion">Ver la colección</a>
+          <a class="m3d-boton m3d-boton--fantasma" href="#packs">Packs regalo</a>
+        </div>
+      </div>
+      <div class="m3d-pista">Desliza</div>
+    </section>
+
+    <!-- 2 · Media vuelta: la frase va en la espalda -->
+    <section id="espalda" class="m3d-seccion m3d-seccion--izq"
+             data-3d='{"rot":[0,180,0],"pos":[1.3,-0.05,0],"escala":1.15,"cam":[0,0.1,5.6]}'>
+      <span class="m3d-etiqueta m3d-reveal">Sudadera «Lámpara a mis pies»</span>
+      <h2 class="m3d-titulo m3d-reveal">Lo importante va detrás</h2>
+      <p class="m3d-texto m3d-reveal">Delante, solo la lámpara pequeña en el pecho. Detrás, la frase en grande, con su ilustración y su cita.</p>
+      <p class="versiculo m3d-reveal">«Lámpara es a mis pies tu palabra, y lumbrera a mi camino.»</p>
+      <span class="cita m3d-reveal">Salmo 119:105 · Reina-Valera 1909</span>
+    </section>
+
+    <!-- 3 · Primer plano del estampado -->
+    <section id="detalle" class="m3d-seccion m3d-seccion--der"
+             data-3d='{"rot":[0,196,0],"pos":[-1.2,0.3,0],"escala":1.5,"cam":[0,0,4.8],"mira":[-0.4,-0.05,0],"luz":1.2}'>
+      <span class="m3d-etiqueta m3d-reveal">El detalle</span>
+      <h2 class="m3d-titulo m3d-reveal">Hecha cuando la pides</h2>
+      <ol class="m3d-puntos">
+        <li class="m3d-reveal"><strong>Impresa bajo pedido</strong><span>Cada prenda se imprime en Barcelona cuando la compras: sin almacenes llenos ni ropa tirada.</span></li>
+        <li class="m3d-reveal"><strong>Corte oversize</strong><span>Holgada y gruesa, para el día a día. Si la quieres ajustada, pide una talla menos.</span></li>
+        <li class="m3d-reveal"><strong>Frases con su cita</strong><span>Cortas, en español y fieles al texto: cada diseño lleva su libro, capítulo y versículo.</span></li>
+      </ol>
+    </section>
+
+    <!-- 4 · Colores: la sudadera se multiplica en tres tonos tierra -->
+    <section id="coleccion" class="m3d-seccion m3d-seccion--izq"
+             data-3d='{"rot":[0,-18,0],"pos":[0.55,-0.05,0],"escala":0.78,"cam":[0,0,6],"mira":[0,0,0],"luz":1,
+                       "objetos":{"salvia":{"pos":[1.35,-0.05,-0.15],"rot":[0,-28,0],"escala":0.78,"opacidad":1},
+                                  "arena":{"pos":[2.15,-0.05,-0.3],"rot":[0,-38,0],"escala":0.78,"opacidad":1}}}'>
+      <span class="m3d-etiqueta m3d-reveal">La colección</span>
+      <h2 class="m3d-titulo m3d-reveal">Noche, crema y salvia</h2>
+      <div class="colores m3d-reveal">
+        <span><i style="background:#1B1640"></i>Noche</span>
+        <span><i style="background:#DCCBAA"></i>Crema</span>
+        <span><i style="background:#7E9474"></i>Salvia</span>
+      </div>
+      <ul class="lista m3d-reveal">
+        <li><span>Sudadera oversize gruesa</span><b>59,90 €</b></li>
+        <li><span>Crewneck (sin capucha)</span><b>54,90 €</b></li>
+        <li><span>Camiseta oversize 100 % algodón</span><b>29,90 €</b></li>
+      </ul>
+      <p class="m3d-texto m3d-reveal">Envío gratis desde 50 €.</p>
+    </section>
+
+    <!-- 5 · La camiseta -->
+    <section id="camiseta" class="m3d-seccion m3d-seccion--der"
+             data-3d='{"pos":[-1.6,-0.05,-0.5],"escala":0.6,"opacidad":0,
+                       "objetos":{"salvia":{"opacidad":0},"arena":{"opacidad":0},
+                                  "camiseta":{"pos":[-1.25,0,0],"rot":[0,195,0],"escala":1.05,"opacidad":1}}}'>
+      <span class="m3d-etiqueta m3d-reveal">Camiseta «Hijos de luz»</span>
+      <h2 class="m3d-titulo m3d-reveal">Para el verano y para debajo</h2>
+      <p class="m3d-texto m3d-reveal">Oversize, de algodón, verde salvia. Un sol que sale en la espalda y una frase para recordar quién eres.</p>
+      <p class="versiculo m3d-reveal">«Andad como hijos de luz.»</p>
+      <span class="cita m3d-reveal">Efesios 5:8 · Reina-Valera 1909</span>
+      <ul class="lista m3d-reveal"><li><span>Camiseta oversize</span><b>29,90 €</b></li></ul>
+    </section>
+
+    <!-- 6 · Packs: sudadera y camiseta juntas -->
+    <section id="packs" class="m3d-seccion m3d-seccion--izq"
+             data-3d='{"rot":[0,-25,0],"pos":[0.85,-0.05,0],"escala":0.85,"opacidad":1,
+                       "objetos":{"camiseta":{"pos":[1.95,-0.15,0.25],"rot":[0,-12,0],"escala":0.72,"opacidad":1}}}'>
+      <span class="m3d-etiqueta m3d-reveal">Para regalar</span>
+      <h2 class="m3d-titulo m3d-reveal">Packs</h2>
+      <div class="pack m3d-reveal"><small>Ahorra 9,90 €</small><strong>2 camisetas</strong>49,90 €<s>59,80 €</s></div>
+      <div class="pack tierra m3d-reveal"><small>El regalo de Navidad</small><strong>Sudadera + camiseta</strong>79,90 €<s>89,80 €</s></div>
+    </section>
+
+    <!-- 7 · Por qué existe: la lámpara del logo en volumen -->
+    <section id="mision" class="m3d-seccion m3d-seccion--der"
+             data-3d='{"opacidad":0,"pos":[-1.8,0,-0.5],
+                       "objetos":{"camiseta":{"opacidad":0},
+                                  "logo":{"pos":[-1.3,0.1,0],"rot":[0,25,0],"escala":0.75,"opacidad":1},
+                                  "luz":{"opacidad":0.7}}}'>
+      <span class="m3d-etiqueta m3d-reveal">Por qué existe Lumbrera</span>
+      <h2 class="m3d-titulo m3d-reveal">La otra mitad de una app</h2>
+      <p class="m3d-texto m3d-reveal">Lumbrera empezó como una app gratis para aprender la Biblia jugando. La ropa es la otra mitad: lo que aprendes, lo llevas puesto.</p>
+      <div class="m3d-botones m3d-reveal">
+        <a class="m3d-boton m3d-boton--fantasma" href="/aprender">Jugar gratis a Lumbrera</a>
+      </div>
+    </section>
+
+    <!-- 8 · Cierre -->
+    <section id="cierre" class="m3d-seccion m3d-seccion--centro m3d-seccion--abajo"
+             data-3d='{"rot":[0,360,0],"pos":[-0.55,1.15,0],"escala":0.45,"cam":[0,0,6.6],"mira":[0,0,0],"opacidad":1,"luz":1.15,
+                       "objetos":{"logo":{"pos":[0.6,1.2,0],"rot":[0,0,0],"escala":0.28,"opacidad":1},"luz":{"opacidad":0.5}}}'>
+      <span class="m3d-etiqueta m3d-reveal">Muy pronto</span>
+      <h2 class="m3d-titulo m3d-titulo--xl m3d-reveal">La tienda abre muy pronto</h2>
+      <p class="m3d-texto m3d-texto--grande m3d-reveal">Estamos preparando las primeras prendas. Escríbeme por Instagram y te aviso el primero.</p>
+      <div class="m3d-botones m3d-reveal" style="justify-content:center">
+        <a class="m3d-boton m3d-pulso" href="https://www.instagram.com/andresrendon.ai/" target="_blank" rel="noopener">Avísame por Instagram</a>
+      </div>
+      <span class="pronto m3d-reveal">Todavía no se puede comprar</span>
+    </section>
+
+  </main>
+
+  <footer class="m3d-pie">
+    <nav>
+      <a href="#coleccion">Colección</a>
+      <a href="#packs">Packs</a>
+      <a href="/aprender">Juega a Lumbrera</a>
+      <a href="/privacidad-lumbrera">Privacidad</a>
+    </nav>
+    <div>Hecho por Andrés Rendón · <a href="https://andresrendon.com" target="_blank" rel="noopener">Visita mi web</a> · <a href="https://www.instagram.com/andresrendon.ai/" target="_blank" rel="noopener">Sígueme en Instagram</a></div>
+  </footer>
+
+  <script type="module" src="../motor-3d/motor3d.js"></script>
+</body>
+</html>

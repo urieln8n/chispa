@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Delaunay } from 'd3-delaunay';
 
-const INK = '#2B2A2E', AMBAR = '#E2B04A';
+let INK = '#2B2A2E', AMBAR = '#E2B04A', PAPEL = '#F3EDE2', VERSO = '#7A5C45', CIRCULO = '#2B2A2E', LLAMA = '#E2B04A';
 const U = (px, py) => [(px - 100) / 100, (110 - py) / 100]; // px de una caja de 200 -> unidades
 
 // ---------- contorno ----------
@@ -104,8 +104,8 @@ function punto() {  // mapa de normales de punto de jersey (repetible)
 function logoPecho() {
   const c = lienzo(256, 256), x = c.getContext('2d');
   x.scale(8, 8);
-  x.fillStyle = INK; x.beginPath(); x.arc(16, 16, 15, 0, Math.PI * 2); x.fill();
-  x.fillStyle = AMBAR; x.fill(new Path2D('M16 6c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C11 12.5 13 10 16 6z')); x.fill(new Path2D('M9 22h14l-1.5 4h-11z'));
+  x.fillStyle = CIRCULO; x.beginPath(); x.arc(16, 16, 15, 0, Math.PI * 2); x.fill();
+  x.fillStyle = LLAMA; x.fill(new Path2D('M16 6c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C11 12.5 13 10 16 6z')); x.fill(new Path2D('M9 22h14l-1.5 4h-11z'));
   return c;
 }
 
@@ -117,7 +117,7 @@ function espaldaLampara() {
   const ramita = (d, flores, hojas) => {
     x.strokeStyle = INK; x.lineWidth = 9; x.stroke(new Path2D(d));
     x.fillStyle = INK; for (const [hx, hy, a] of hojas) { x.save(); x.translate(hx, hy); x.rotate(a); x.beginPath(); x.ellipse(0, 0, 30, 12, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
-    for (const [fx, fy, r] of flores) { x.lineWidth = 6; for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 - Math.PI / 2; x.beginPath(); x.ellipse(fx + Math.cos(a) * r, fy + Math.sin(a) * r, r * 0.72, r * 0.46, a, 0, Math.PI * 2); x.fillStyle = '#F3EDE2'; x.fill(); x.stroke(); } x.beginPath(); x.arc(fx, fy, r * 0.42, 0, Math.PI * 2); x.fillStyle = AMBAR; x.fill(); x.stroke(); }
+    for (const [fx, fy, r] of flores) { x.lineWidth = 6; for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 - Math.PI / 2; x.beginPath(); x.ellipse(fx + Math.cos(a) * r, fy + Math.sin(a) * r, r * 0.72, r * 0.46, a, 0, Math.PI * 2); x.fillStyle = PAPEL; x.fill(); x.stroke(); } x.beginPath(); x.arc(fx, fy, r * 0.42, 0, Math.PI * 2); x.fillStyle = AMBAR; x.fill(); x.stroke(); }
   };
   ramita('M300 440 C250 380 210 330 170 250 M240 360 C200 350 160 360 120 330', [[170, 240, 34], [118, 322, 26]], [[205, 300, -1.0], [255, 395, -0.5], [165, 345, 0.3]]);
   ramita('M760 445 C820 420 870 400 920 340', [[925, 330, 30]], [[830, 412, -0.5], [880, 380, -0.9]]);
@@ -126,17 +126,17 @@ function espaldaLampara() {
   x.beginPath(); x.ellipse(480, 440, 120, 20, 0, 0, Math.PI * 2); x.fill();
   x.fill(new Path2D('M290 380 C290 300 450 268 555 288 C615 298 655 318 698 306 L795 280 C818 276 824 298 806 310 L722 364 C682 404 600 424 495 424 C372 424 290 412 290 380 Z'));
   x.strokeStyle = INK; x.lineWidth = 26; x.stroke(new Path2D('M305 345 C215 330 205 420 300 404'));
-  x.fillStyle = '#F3EDE2'; x.beginPath(); x.ellipse(468, 300, 74, 15, -0.05, 0, Math.PI * 2); x.fill();
-  x.strokeStyle = '#F3EDE2'; x.lineWidth = 6; x.stroke(new Path2D('M360 372 C430 392 560 392 650 360'));
+  x.fillStyle = PAPEL; x.beginPath(); x.ellipse(468, 300, 74, 15, -0.05, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = PAPEL; x.lineWidth = 6; x.stroke(new Path2D('M360 372 C430 392 560 392 650 360'));
   // llama y luz
   x.fillStyle = AMBAR; x.fill(new Path2D('M802 282 C835 225 858 196 836 120 C805 170 768 215 802 282 Z'));
-  x.fillStyle = '#F3EDE2'; x.fill(new Path2D('M806 270 C822 238 830 218 822 186 C808 212 794 236 806 270 Z'));
+  x.fillStyle = PAPEL; x.fill(new Path2D('M806 270 C822 238 830 218 822 186 C808 212 794 236 806 270 Z'));
   x.strokeStyle = AMBAR; x.lineWidth = 9;
   for (const [a, r0, r1] of [[-2.3, 110, 150], [-1.9, 115, 160], [-1.45, 118, 165], [-1.0, 115, 160], [-0.6, 110, 150]]) { x.beginPath(); x.moveTo(818 + Math.cos(a) * r0, 210 + Math.sin(a) * r0); x.lineTo(818 + Math.cos(a) * r1, 210 + Math.sin(a) * r1); x.stroke(); }
   x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   ajustar(x, 'LÁMPARA A', 230, '$px Anton', W * 0.97); x.fillText('LÁMPARA A', W / 2, 720);
   x.fillText('MIS PIES', W / 2, 950);
-  x.fillStyle = '#7A5C45'; ajustar(x, 'tu palabra · Salmo 119:105', 62, 'italic 500 $px Fraunces', W * 0.9); x.fillText('tu palabra · Salmo 119:105', W / 2, 1060);
+  x.fillStyle = VERSO; ajustar(x, 'tu palabra · Salmo 119:105', 62, 'italic 500 $px Fraunces', W * 0.9); x.fillText('tu palabra · Salmo 119:105', W / 2, 1060);
   return c;
 }
 
@@ -168,13 +168,14 @@ function calca(c, [x0, y0, x1, y1], zsup, lado, n = 48) {
 }
 
 function telaMat(color) {
-  const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.93, metalness: 0, vertexColors: true, sheen: 1, sheenRoughness: 0.75, sheenColor: new THREE.Color('#ffffff') });
+  const oscuro = new THREE.Color(color).getHSL({}).l < 0.3;
+  const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.93, metalness: 0, vertexColors: true, sheen: oscuro ? 0.5 : 1, sheenRoughness: 0.75, sheenColor: new THREE.Color(oscuro ? '#2c2858' : '#ffffff'), envMapIntensity: oscuro ? 0.6 : 1 });
   m.normalMap = punto(); m.normalScale = new THREE.Vector2(0.35, 0.35);
   return m;
 }
 
 // ---------- SUDADERA ----------
-function sudadera() {
+function sudadera(colorTela = '#E6D8BF', colorCordon = '#F6F0E4') {
   const polyBody = contorno([[100, 40], [90, 38], [82, 34], [70, 36], [56, 41], [47, 50], [40, 72], [33, 104], [27, 136], [23, 166], [21, 186], [32, 191], [44, 188], [46, 160], [50, 132], [55, 110], [60, 101], [61, 128], [61, 172], [60, 199], [80, 202], [100, 203]]);
   const [, yHem] = U(0, 190), [, yCuff] = U(0, 177);
   const zBody = (x, y, d) => {
@@ -214,12 +215,12 @@ function sudadera() {
     colf: (x, y) => { const d = dist([x, y], polyBolsillo); const k = d < 0.012 ? 0.86 : 1; return [k, k, k]; },
   });
 
-  const tela = new THREE.Mesh(mergeGeometries([cuerpo, capucha, bolsillo]), telaMat('#E6D8BF'));
+  const tela = new THREE.Mesh(mergeGeometries([cuerpo, capucha, bolsillo]), telaMat(colorTela));
   tela.name = 'tela';
   const g = new THREE.Group(); g.name = 'sudadera'; g.add(tela);
 
   // cordones
-  const cordon = new THREE.MeshStandardMaterial({ color: '#F6F0E4', roughness: 0.7 });
+  const cordon = new THREE.MeshStandardMaterial({ color: colorCordon, roughness: 0.7 });
   for (const lado of [-1, 1]) {
     const pts = [[100 + lado * 4, 43], [100 + lado * 5, 58], [100 + lado * 6.5, 74], [100 + lado * 5.5, 92]].map(([px, py]) => { const [x, y] = U(px, py); return new THREE.Vector3(x, y, zBody(x, y) + 0.012); });
     const tubo = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.0075, 8), cordon); tubo.name = 'cordon';
@@ -268,12 +269,13 @@ function foto(obj, rotY, { w = 900, h = 1000, alfa = true, fondo = '#F3EDE2', ca
 }
 
 await document.fonts.load('240px Anton'); await document.fonts.load('italic 500 64px Fraunces');
-const s = sudadera(), t = camiseta();
-window.__out = {
-  sudadera: await glb(s), camiseta: await glb(t),
-  poster: foto(s, -0.35),
-  v_frente: foto(s, 0, { alfa: false }), v_espalda: foto(s, Math.PI, { alfa: false }), v_tres: foto(s, -0.6, { alfa: false }),
-  v_det: foto(s, Math.PI, { alfa: false, cam: [0, 0.1, 1.6] }),
-  c_frente: foto(t, 0.3, { alfa: false }), c_espalda: foto(t, Math.PI, { alfa: false }),
-};
+const MODO = new URLSearchParams(location.search).get('modo');
+if (MODO === 'noche') {
+  INK = '#F4F1EA'; AMBAR = '#F2C46B'; PAPEL = '#2A2163'; VERSO = '#B9B2D9'; CIRCULO = '#F2C46B'; LLAMA = '#1B1640';
+  const s = sudadera('#17133A', '#F2C46B');
+  window.__out = { 'sudadera-noche': await glb(s), 'poster-noche': foto(s, -0.35), n_frente: foto(s, 0, { alfa: false }), n_espalda: foto(s, Math.PI, { alfa: false }) };
+} else {
+  const s = sudadera(), t = camiseta();
+  window.__out = { sudadera: await glb(s), camiseta: await glb(t), poster: foto(s, -0.35), v_frente: foto(s, 0, { alfa: false }), v_espalda: foto(s, Math.PI, { alfa: false }) };
+}
 window.__listo = true;

@@ -7,3 +7,5 @@
 3. Copia `out/sudadera.glb` y `out/camiseta.glb` a `public/tienda/assets/`.
 
 Para cambiar una frase, edita `espaldaLampara()` o `espaldaHijos()` en `gen.js`.
+
+`python3 correr.py noche` crea la sudadera azul noche (colores de la app) con el estampado en crema y ámbar.
