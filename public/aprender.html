@@ -316,10 +316,32 @@
   .tema-claro .interruptor{background:#E3D6BC}.tema-claro .zona .vacio,.tema-claro .creditos{color:#8a81a6}
   .tema-claro .btn.sec{box-shadow:0 4px 0 #d4c7ab}
   .tema-claro .campo{background:#fff;color:var(--texto);border-color:#E3D6BC}
+  /* Barra de navegación inferior */
+  .barra-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;background:var(--noche2);border-top:1px solid rgba(255,255,255,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+  .barra-nav .dentro{display:flex;width:100%;max-width:560px;justify-content:space-around}
+  .barra-nav button{flex:1;background:none;border:0;color:var(--suave);font:700 .72rem/1.1 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;cursor:pointer}
+  .barra-nav button span{font-size:1.35rem;line-height:1;filter:grayscale(.6);opacity:.8}
+  .barra-nav button:focus-visible{outline:2px solid var(--ambar);outline-offset:2px}
+  .app:not([data-vista]) ~ .barra-nav [data-ir="inicio"], .app[data-vista="libro"] ~ .barra-nav [data-ir="inicio"],
+  .app[data-vista="temas"] ~ .barra-nav [data-ir="temas"], .app[data-vista="liga"] ~ .barra-nav [data-ir="liga"], .app[data-vista="liga-form"] ~ .barra-nav [data-ir="liga"],
+  .app[data-vista="coleccion"] ~ .barra-nav [data-ir="coleccion"]{color:var(--ambar);background:rgba(242,196,107,.1)}
+  .app:not([data-vista]) ~ .barra-nav [data-ir="inicio"] span, .app[data-vista="libro"] ~ .barra-nav [data-ir="inicio"] span,
+  .app[data-vista="temas"] ~ .barra-nav [data-ir="temas"] span, .app[data-vista="liga"] ~ .barra-nav [data-ir="liga"] span, .app[data-vista="liga-form"] ~ .barra-nav [data-ir="liga"] span,
+  .app[data-vista="coleccion"] ~ .barra-nav [data-ir="coleccion"] span{filter:none;opacity:1}
+  .app[data-vista="leccion"] ~ .barra-nav, .app[data-vista="bienvenida"] ~ .barra-nav, .app[data-vista="ajustes"] ~ .barra-nav{display:none}
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  .tema-claro .barra-nav{background:#fff;border-top-color:#E3D6BC;box-shadow:0 -6px 20px rgba(60,40,10,.08)}
 </style>
 </head>
 <body class="tema-fe">
 <main class="app" id="app"></main>
+<nav class="barra-nav" aria-label="Secciones de la app"><div class="dentro">
+  <button data-ir="inicio" aria-label="Inicio: aprender por libros"><span aria-hidden="true">🏠</span>Inicio</button>
+  <button data-ir="temas" aria-label="Aprender por temas"><span aria-hidden="true">📖</span>Temas</button>
+  <button data-ir="liga" aria-label="Liga semanal"><span aria-hidden="true">🏆</span>Liga</button>
+  <button data-ir="coleccion" aria-label="Colección de personajes"><span aria-hidden="true">🃏</span>Cartas</button>
+  <button data-ir="jugar" aria-label="Unirse a una partida con PIN"><span aria-hidden="true">👥</span>Jugar</button>
+</div></nav>
 <section class="sobre" id="sobre" aria-labelledby="sobre-t">
   <h2 id="sobre-t">Qué es Lumbrera</h2>
   <p>Lumbrera es una app gratuita para aprender la Biblia poco a poco, con <b>Génesis</b>, <b>Éxodo</b>, los cuatro <b>Evangelios</b> (Mateo, Marcos, Lucas y Juan) y <b>Hechos</b>: <b>150 preguntas</b> de cada libro, en <b>15 lecciones de 10 preguntas</b>. Hay preguntas de elegir respuesta, verdadero o falso, versículos para completar, hechos para ordenar y personajes para emparejar. Cada respuesta enseña la cita y una explicación breve.</p>
@@ -428,6 +450,72 @@ function progresoLibro(L) {
 function fallosDe(lid) { return Object.entries(E.fallos).filter(([id, f]) => f.libro === lid).map(([id]) => id); }
 
 const APP = document.getElementById('app');
+
+// ===================== Navegación: historial y botón «atrás» =====================
+// Cada pantalla deja una entrada en el historial: el botón «atrás» del móvil vuelve
+// a la pantalla anterior en vez de salir de la app. d = profundidad sobre el inicio.
+let DESDE_ATRAS = false, DESDE_PESTANA = false;
+const PESTANAS = ['temas', 'liga', 'coleccion'];
+function urlVista(v, p) {
+  if (v === 'libro') return 'aprender?libro=' + encodeURIComponent(p);
+  if (v === 'tema') return 'aprender?tema=' + encodeURIComponent(p);
+  if (v === 'temas') return 'aprender?temas';
+  if (v === 'coleccion') return 'aprender?coleccion';
+  if (v === 'liga') return 'aprender#liga';
+  if (v === 'ajustes') return 'aprender#ajustes';
+  return location.pathname + location.search + location.hash; // lección: no cambia la dirección
+}
+function ruta(v, p = null) {
+  const tab = DESDE_PESTANA; DESDE_PESTANA = false;
+  if (DESDE_ATRAS) return;
+  const s = history.state || {};
+  if (s.v === v && (s.p ?? null) === p) return;
+  const d = s.d || 0;
+  // Desde una lección, o al cambiar de pestaña, se sustituye la entrada: «atrás» lleva al inicio
+  const sustituir = s.v === 'leccion' || (tab && PESTANAS.includes(s.v));
+  try {
+    if (sustituir) history.replaceState({ v, p, d }, '', urlVista(v, p));
+    else history.pushState({ v, p, d: d + 1 }, '', urlVista(v, p));
+  } catch (e) {}
+}
+function pintarRuta(s) {
+  LEC = null;
+  document.querySelectorAll('.pie-lec, .carta-nueva').forEach(x => x.remove());
+  switch (s.v) {
+    case 'libro': return verLibro(s.p).catch(inicio);
+    case 'temas': return verTemas().catch(inicio);
+    case 'tema': return verTema(s.p).catch(inicio);
+    case 'coleccion': return verColeccion().catch(inicio);
+    case 'liga': return E.liga ? verLiga() : formLiga({});
+    case 'ajustes': return ajustes();
+    case 'leccion': return history.back();
+    default: delete APP.dataset.vista; return inicio();
+  }
+}
+addEventListener('popstate', (e) => {
+  const s = e.state || { v: 'inicio', p: null, d: 0 };
+  // Lección empezada: pregunta antes de salir y deja la lección donde estaba
+  if (APP.dataset.vista === 'leccion' && LEC && (LEC.bien || LEC.errores)) {
+    history.pushState({ v: 'leccion', p: null, d: (s.d || 0) + 1 }, '', location.href);
+    if (!document.querySelector('.pie-lec #b-irse')) salir();
+    return;
+  }
+  DESDE_ATRAS = true;
+  try { pintarRuta(s); } finally { DESDE_ATRAS = false; }
+});
+document.querySelector('.barra-nav').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ir]'); if (!b) return;
+  const ir = b.dataset.ir;
+  if (ir === 'jugar') { location.href = 'jugar'; return; }
+  LEC = null;
+  if (ir === 'inicio') { delete APP.dataset.vista; inicio(); scrollTo(0, 0); return; }
+  DESDE_PESTANA = true;
+  if (ir === 'temas') verTemas();
+  else if (ir === 'coleccion') verColeccion();
+  else if (ir === 'liga') { if (E.liga) verLiga(); else formLiga({}); }
+  DESDE_PESTANA = false;
+  scrollTo(0, 0);
+});
 
 // ===================== Logros =====================
 const lecHechas = () => Object.keys(E.lecciones).length;
@@ -562,7 +650,9 @@ function cabecera(extra = '') {
 // ===================== Inicio: elegir libro =====================
 async function inicio() {
   delete APP.dataset.vista;
-  history.replaceState(null, '', location.pathname.endsWith('aprender') ? 'aprender' : './');
+  // Volver al inicio desde dentro: se deshace el historial de la app (así «atrás» luego sale, como en cualquier app)
+  if (!DESDE_ATRAS && history.state && history.state.d > 0) { history.go(-history.state.d); return; }
+  try { history.replaceState({ v: 'inicio', p: null, d: 0 }, '', location.pathname.endsWith('aprender') ? 'aprender' : './'); } catch (e) {}
   if (necesitaBienvenida()) return bienvenida();
   const cat = await catalogo();
   const cont = await tarjetaContinuar(cat);
@@ -726,6 +816,7 @@ function descargarRecordatorio(hora) {
 
 // ===================== Personalizar =====================
 function ajustes() {
+  ruta('ajustes');
   APP.dataset.vista = 'ajustes';
   const op = (g, v, txt, sub = '') => `<button class="elige${AJ[g] === v ? ' sel' : ''}" data-g="${g}" data-v="${v}">${txt}${sub ? `<small>${sub}</small>` : ''}</button>`;
   const meta = (n, txt) => `<button class="elige${E.meta === n ? ' sel' : ''}" data-meta="${n}">${txt}<small>${n} puntos</small></button>`;
@@ -764,9 +855,9 @@ function inicioRefresco() { APP.querySelectorAll('[data-l]').forEach(b => { cons
 
 // ===================== Camino de un libro =====================
 async function verLibro(id) {
+  ruta('libro', id);
   APP.dataset.vista = 'libro';
   const L = await libro(id);
-  history.replaceState(null, '', 'aprender?libro=' + id);
   const p = progresoLibro(L);
   let siguiente = null, n = 0;
   const html = L.unidades.map((u, ui) => `
@@ -907,6 +998,7 @@ function progresoTemas(T) {
   return { lecT, hechasT: t => lecT(t).filter(Boolean).length, estrellasT: t => lecT(t).reduce((a, x) => a + (x ? x.estrellas : 0), 0) };
 }
 async function verTemas() {
+  ruta('temas');
   APP.dataset.vista = 'temas';
   const T = await temas(), P = progresoTemas(T);
   const totalLec = T.temas.reduce((a, t) => a + t.lecciones.length, 0), hechas = T.temas.reduce((a, t) => a + P.hechasT(t), 0);
@@ -927,6 +1019,7 @@ async function verTemas() {
   scrollTo(0, 0);
 }
 async function verTema(id) {
+  ruta('tema', id);
   APP.dataset.vista = 'temas';
   const T = await temas(), P = progresoTemas(T), t = T.temas.find(x => x.id === id);
   if (!t) return verTemas();
@@ -947,7 +1040,7 @@ async function verTema(id) {
       <p class="pie" id="grupo-msg" style="opacity:1;margin:.4rem 0 0"></p></div>`;
   APP.querySelectorAll('[data-nt]').forEach(b => b.onclick = () => { CANT_T = +b.dataset.nt; APP.querySelectorAll('[data-nt]').forEach(x => { x.classList.toggle('sel', x === b); x.setAttribute('aria-checked', x === b); }); });
   document.getElementById('b-grupo').onclick = () => crearGrupo(CANT_T, TIEMPO, null, t.id);
-  document.getElementById('b-atras').onclick = verTemas;
+  document.getElementById('b-atras').onclick = () => (history.state && history.state.d > 0 ? history.back() : verTemas());
   APP.querySelectorAll('.tema-lec').forEach(b => b.onclick = () => empezarTema(t, +b.dataset.li));
   scrollTo(0, 0);
 }
@@ -992,6 +1085,7 @@ function mostrarCarta(c, total = 1) {
   enviarMetrica({ e: 'carta', id: c.id });
 }
 async function verColeccion() {
+  ruta('coleccion');
   APP.dataset.vista = 'coleccion';
   const [C] = await Promise.all([cartas(), catalogo()]); await revisarCartas();
   const tengo = C.filter(c => tieneCarta(c.id)).length;
@@ -1030,6 +1124,7 @@ function buscar(id) { const L = LIBROS[id.split('-')[0]]; if (!L) return null; f
 const ETIQ = { opcion: 'Elige la respuesta correcta', completar: 'Completa el texto', vf: '¿Verdadero o falso?', ordenar: 'Ordena los hechos', emparejar: 'Empareja' };
 let RESP = null;
 function pintarPregunta() {
+  ruta('leccion');
   APP.dataset.vista = 'leccion';
   const q = LEC.cola[0];
   RESP = null;
@@ -1426,6 +1521,7 @@ async function pintarLigaTarjeta() {
   } catch {}
 }
 async function verLiga(tab = 'mi') {
+  ruta('liga');
   APP.dataset.vista = 'liga';
   const L = E.liga, quedan = diasHastaLunes();
   APP.innerHTML = cabecera(`<button class="cerrar" id="b-atras" aria-label="Volver">←</button>`) + `
@@ -1481,6 +1577,7 @@ function pintarDivision(cuerpo, r) {
   cuerpo.innerHTML = cab + `<ol class="tabla-liga">${filas.join('')}</ol>` + (n === 1 && sig ? `<p class="pie" style="opacity:1;text-align:center;margin-top:.8rem">Estás solo en tu grupo: subes a ${esc(sig.nombre)} si llegas a 300 puntos esta semana. ¡Invita a alguien para competir!</p>` : '');
 }
 function formLiga({ grupo, invitado, volver, foco }) {
+  ruta('liga');
   APP.dataset.vista = 'liga-form';
   const L = E.liga || {};
   const apodoIni = L.apodo || (AJ.nombre ? AJ.nombre.split(' ')[0].slice(0, 16) : '');
@@ -1617,7 +1714,10 @@ var LIGA_INV = (new URLSearchParams(location.search).get('liga') || '').toLowerC
 var IR_RETO = new URLSearchParams(location.search).has('reto');
 var IR_GRUPO = location.hash === '#grupo'; // se lee antes de que inicio() limpie la dirección
 const lib = new URLSearchParams(location.search).get('libro');
-new URLSearchParams(location.search).has('temas') && !necesitaBienvenida() ? verTemas().catch(inicio) : new URLSearchParams(location.search).has('coleccion') && !necesitaBienvenida() ? verColeccion().catch(inicio) : lib ? verLibro(lib).catch(inicio) : inicio();
+const temaIni = new URLSearchParams(location.search).get('tema');
+// Si se entra por un enlace directo (libro, temas, colección…), debajo queda el inicio para que «atrás» lleve ahí
+if (!necesitaBienvenida() && (lib || temaIni || /[?&](temas|coleccion)\b/.test(location.search))) try { history.replaceState({ v: 'inicio', p: null, d: 0 }, '', location.href); } catch (e) {}
+temaIni && !necesitaBienvenida() ? verTema(temaIni).catch(inicio) : new URLSearchParams(location.search).has('temas') && !necesitaBienvenida() ? verTemas().catch(inicio) : new URLSearchParams(location.search).has('coleccion') && !necesitaBienvenida() ? verColeccion().catch(inicio) : lib ? verLibro(lib).catch(inicio) : inicio();
 </script>
 <!-- Cloudflare Web Analytics (sin cookies) -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e0ce934667604de6846373325dd96382"}'></script>
