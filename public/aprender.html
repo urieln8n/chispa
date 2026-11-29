@@ -316,6 +316,23 @@
   .tema-claro .interruptor{background:#E3D6BC}.tema-claro .zona .vacio,.tema-claro .creditos{color:#8a81a6}
   .tema-claro .btn.sec{box-shadow:0 4px 0 #d4c7ab}
   .tema-claro .campo{background:#fff;color:var(--texto);border-color:#E3D6BC}
+  /* Tienda próximamente y progreso */
+  .tienda-entrada{display:flex;align-items:center;gap:.9rem;width:100%;text-align:left;margin:1rem 0 0;padding:1rem 1.1rem;border-radius:20px;text-decoration:none;color:#F7F2E8;background:radial-gradient(120% 140% at 100% 0%,rgba(242,196,107,.28) 0%,transparent 55%),linear-gradient(135deg,#2a2163,#1b1640);border:1px solid rgba(242,196,107,.35)}
+  .tienda-entrada .te-ico{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:rgba(242,196,107,.16);font-size:1.5rem}
+  .tienda-entrada .te-txt{flex:1;display:flex;flex-direction:column}.tienda-entrada small{font-weight:800;font-size:.7rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--ambar)}
+  .tienda-entrada b{font-family:var(--tit);font-size:1.2rem;line-height:1.15}.tienda-entrada .te-txt>span{color:#C9C2E6;font-size:.88rem;font-weight:600}
+  .cifras-p{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:1rem 0}
+  .cifras-p div{background:var(--noche2);border-radius:16px;padding:.8rem .5rem;text-align:center}
+  .cifras-p b{display:block;font-family:var(--tit);font-size:1.5rem;color:var(--ambar)}.cifras-p span{font-size:.78rem;font-weight:700;color:var(--suave)}
+  .prog-lib{display:grid;gap:.55rem;margin:.4rem 0 1rem}
+  .prog-lib button{display:grid;grid-template-columns:1fr auto;gap:.3rem .8rem;align-items:center;background:var(--noche2);border:0;border-radius:14px;padding:.7rem .9rem;color:var(--texto);font:inherit;text-align:left;cursor:pointer}
+  .prog-lib b{font-weight:800}.prog-lib small{color:var(--suave);font-weight:700}
+  .prog-lib .barra{grid-column:1/-1;height:7px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.prog-lib .barra i{display:block;height:100%;background:var(--ambar)}
+  .copia{background:var(--noche2);border-radius:18px;padding:1rem 1.1rem;margin:1rem 0}
+  .copia h3{font-family:var(--tit);margin:0 0 .3rem}.copia .codigo{font:800 1.6rem/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;color:var(--ambar);margin:.4rem 0}
+  .copia input{width:100%;box-sizing:border-box;font:700 1.1rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;padding:.7rem .9rem;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:var(--noche);color:var(--texto);margin:.4rem 0}
+  .tema-claro .cifras-p div, .tema-claro .prog-lib button, .tema-claro .copia{background:#fff}
+  .tema-claro .prog-lib .barra{background:#EADFC8}.tema-claro .copia input{background:#FBF5E9;border-color:#E3D6BC}
   /* Barra de navegación inferior */
   .barra-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;background:var(--noche2);border-top:1px solid rgba(255,255,255,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.25)}
   .barra-nav .dentro{display:flex;width:100%;max-width:560px;justify-content:space-around}
@@ -324,10 +341,10 @@
   .barra-nav button:focus-visible{outline:2px solid var(--ambar);outline-offset:2px}
   .app:not([data-vista]) ~ .barra-nav [data-ir="inicio"], .app[data-vista="libro"] ~ .barra-nav [data-ir="inicio"],
   .app[data-vista="temas"] ~ .barra-nav [data-ir="temas"], .app[data-vista="liga"] ~ .barra-nav [data-ir="liga"], .app[data-vista="liga-form"] ~ .barra-nav [data-ir="liga"],
-  .app[data-vista="coleccion"] ~ .barra-nav [data-ir="coleccion"]{color:var(--ambar);background:rgba(242,196,107,.1)}
+  .app[data-vista="coleccion"] ~ .barra-nav [data-ir="coleccion"], .app[data-vista="progreso"] ~ .barra-nav [data-ir="progreso"]{color:var(--ambar);background:rgba(242,196,107,.1)}
   .app:not([data-vista]) ~ .barra-nav [data-ir="inicio"] span, .app[data-vista="libro"] ~ .barra-nav [data-ir="inicio"] span,
   .app[data-vista="temas"] ~ .barra-nav [data-ir="temas"] span, .app[data-vista="liga"] ~ .barra-nav [data-ir="liga"] span, .app[data-vista="liga-form"] ~ .barra-nav [data-ir="liga"] span,
-  .app[data-vista="coleccion"] ~ .barra-nav [data-ir="coleccion"] span{filter:none;opacity:1}
+  .app[data-vista="coleccion"] ~ .barra-nav [data-ir="coleccion"] span, .app[data-vista="progreso"] ~ .barra-nav [data-ir="progreso"] span{filter:none;opacity:1}
   .app[data-vista="leccion"] ~ .barra-nav, .app[data-vista="bienvenida"] ~ .barra-nav, .app[data-vista="ajustes"] ~ .barra-nav{display:none}
   body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   .tema-claro .barra-nav{background:#fff;border-top-color:#E3D6BC;box-shadow:0 -6px 20px rgba(60,40,10,.08)}
@@ -340,7 +357,7 @@
   <button data-ir="temas" aria-label="Aprender por temas"><span aria-hidden="true">📖</span>Temas</button>
   <button data-ir="liga" aria-label="Liga semanal"><span aria-hidden="true">🏆</span>Liga</button>
   <button data-ir="coleccion" aria-label="Colección de personajes"><span aria-hidden="true">🃏</span>Cartas</button>
-  <button data-ir="jugar" aria-label="Unirse a una partida con PIN"><span aria-hidden="true">👥</span>Jugar</button>
+  <button data-ir="progreso" aria-label="Tu progreso, logros y copia"><span aria-hidden="true">📈</span>Progreso</button>
 </div></nav>
 <section class="sobre" id="sobre" aria-labelledby="sobre-t">
   <h2 id="sobre-t">Qué es Lumbrera</h2>
@@ -383,7 +400,7 @@ const CLAVE_E = 'lumbrera-aprender';
 const hoyISO = () => new Date().toLocaleDateString('sv-SE');
 let E = { xp: 0, racha: 0, ultimoDia: '', meta: 30, hoy: { fecha: '', xp: 0 }, lecciones: {}, fallos: {}, talentos: 0, protectores: 0, dias: {}, protegidos: {}, misiones: null };
 try { Object.assign(E, JSON.parse(localStorage.getItem(CLAVE_E) || '{}')); } catch {}
-function guardarE() { try { localStorage.setItem(CLAVE_E, JSON.stringify(E)); } catch {} estadoParaAvisos(); }
+function guardarE() { try { localStorage.setItem(CLAVE_E, JSON.stringify(E)); } catch {} estadoParaAvisos(); programarCopia(); }
 // ===================== Personalización (también en este dispositivo) =====================
 const CLAVE_A = 'lumbrera-ajustes';
 let AJ = { nombre: '', tema: 'noche', letra: 'normal', sonido: true, vibracion: true, ocultarInstalar: false };
@@ -455,7 +472,7 @@ const APP = document.getElementById('app');
 // Cada pantalla deja una entrada en el historial: el botón «atrás» del móvil vuelve
 // a la pantalla anterior en vez de salir de la app. d = profundidad sobre el inicio.
 let DESDE_ATRAS = false, DESDE_PESTANA = false;
-const PESTANAS = ['temas', 'liga', 'coleccion'];
+const PESTANAS = ['temas', 'liga', 'coleccion', 'progreso'];
 function urlVista(v, p) {
   if (v === 'libro') return 'aprender?libro=' + encodeURIComponent(p);
   if (v === 'tema') return 'aprender?tema=' + encodeURIComponent(p);
@@ -463,6 +480,7 @@ function urlVista(v, p) {
   if (v === 'coleccion') return 'aprender?coleccion';
   if (v === 'liga') return 'aprender#liga';
   if (v === 'ajustes') return 'aprender#ajustes';
+  if (v === 'progreso') return 'aprender#progreso';
   return location.pathname + location.search + location.hash; // lección: no cambia la dirección
 }
 function ruta(v, p = null) {
@@ -488,6 +506,7 @@ function pintarRuta(s) {
     case 'coleccion': return verColeccion().catch(inicio);
     case 'liga': return E.liga ? verLiga() : formLiga({});
     case 'ajustes': return ajustes();
+    case 'progreso': return verProgreso();
     case 'leccion': return history.back();
     default: delete APP.dataset.vista; return inicio();
   }
@@ -506,12 +525,12 @@ addEventListener('popstate', (e) => {
 document.querySelector('.barra-nav').addEventListener('click', (e) => {
   const b = e.target.closest('[data-ir]'); if (!b) return;
   const ir = b.dataset.ir;
-  if (ir === 'jugar') { location.href = 'jugar'; return; }
   LEC = null;
   if (ir === 'inicio') { delete APP.dataset.vista; inicio(); scrollTo(0, 0); return; }
   DESDE_PESTANA = true;
   if (ir === 'temas') verTemas();
   else if (ir === 'coleccion') verColeccion();
+  else if (ir === 'progreso') verProgreso();
   else if (ir === 'liga') { if (E.liga) verLiga(); else formLiga({}); }
   DESDE_PESTANA = false;
   scrollTo(0, 0);
@@ -667,18 +686,8 @@ async function inicio() {
   APP.innerHTML = cabecera() + `
     ${AJ.nombre ? `<p class="saludo">Hola, ${esc(AJ.nombre)} 👋</p>` : ''}
     <h1 class="t">Aprende la Biblia</h1>
-    <p class="sub">Lecciones cortas de Génesis, Éxodo, los Evangelios y Hechos.</p>
+    <p class="sub">Lecciones cortas de Génesis, Éxodo, los Evangelios y Hechos. Temas, liga y cartas, en la barra de abajo.</p>
     ${cont ? cont.html : ''}
-    <div class="partida arriba" id="grupo">
-      <h2>Partida a tu medida</h2>
-      ${cat.libros.filter(b => b.preguntas).length > 1 ? `<div class="cantidades libros-p" role="radiogroup" aria-label="Libro">${cat.libros.filter(b => b.preguntas).map(b => `<button class="libp${b.id === libP().id ? ' sel' : ''}" role="radio" aria-checked="${b.id === libP().id}" data-lp="${b.id}">${esc(b.nombre)}</button>`).join('')}</div>` : ''}
-      <p class="pie" style="opacity:1;margin:0" id="txt-partida">Preguntas al azar de ${esc(libP().nombre)}:</p>
-      <div class="cantidades" role="radiogroup" aria-label="Número de preguntas">${[10, 20, 30, 50, 100, 150].map(n => `<button class="cant${n === CANT ? ' sel' : ''}" role="radio" aria-checked="${n === CANT}" data-n="${n}">${n}</button>`).join('')}</div>
-      <p class="pie etiq-tiempo" style="opacity:1;margin:0">Segundos por pregunta (en grupo):</p>
-      <div class="cantidades tiempos" role="radiogroup" aria-label="Segundos por pregunta en grupo">${[10, 15, 20, 30, 45, 60].map(t => `<button class="tiem${t === TIEMPO ? ' sel' : ''}" role="radio" aria-checked="${t === TIEMPO}" data-t="${t}">${t} s</button>`).join('')}</div>
-      <div class="dos-btn"><button class="btn" id="b-solo">Jugar yo solo</button><button class="btn sec" id="b-grupo">Jugar en grupo</button></div>
-      <p class="pie" id="grupo-msg" style="opacity:1;min-height:1.2em"></p>
-    </div>
     <div id="reto"></div>
     ${E.bv && E.bv.motivo === 'grupo' ? `<div class="lider-t"><b>👥 Para tu grupo</b><span class="pie" style="opacity:1">Partidas con PIN en la pantalla y liga semanal de tu grupo.</span><div class="dos-btn"><button class="btn peq" id="b-lider-partida">Crear partida</button><a class="btn sec peq" href="lider">Panel del líder</a></div></div>` : ''}
     <div class="meta"><div class="anillo" style="--p:${pct}"><span>${pct}%</span></div>
@@ -688,15 +697,25 @@ async function inicio() {
     <div id="hueco-inst">${bloqueInstalar(false)}</div>
     ${totalFallos ? `<div class="repaso"><div><b>Repasa tus fallos</b><div class="pie" style="opacity:1">${totalFallos} pregunta${totalFallos === 1 ? '' : 's'} para afianzar</div></div><button class="btn peq" id="b-rep">Repasar</button></div>` : ''}
     <div class="libros solo">${cat.libros.map(tarjeta).join('')}</div>
-    <button class="temas-entrada" id="b-temas"><span class="te-ico" aria-hidden="true">✨</span><span class="te-txt"><small>Nuevo</small><b>Aprende por temas</b><span>Familia, oración, fe, ansiedad, finanzas y 5 temas más</span></span><span class="te-flecha" aria-hidden="true">→</span></button>
     <div id="misiones"></div>
     <div id="liga"></div>
     <div id="extra"></div>
+    <div class="partida" id="grupo">
+      <h2>Partida a tu medida</h2>
+      ${cat.libros.filter(b => b.preguntas).length > 1 ? `<div class="cantidades libros-p" role="radiogroup" aria-label="Libro">${cat.libros.filter(b => b.preguntas).map(b => `<button class="libp${b.id === libP().id ? ' sel' : ''}" role="radio" aria-checked="${b.id === libP().id}" data-lp="${b.id}">${esc(b.nombre)}</button>`).join('')}</div>` : ''}
+      <p class="pie" style="opacity:1;margin:0" id="txt-partida">Preguntas al azar de ${esc(libP().nombre)}:</p>
+      <div class="cantidades" role="radiogroup" aria-label="Número de preguntas">${[10, 20, 30, 50, 100, 150].map(n => `<button class="cant${n === CANT ? ' sel' : ''}" role="radio" aria-checked="${n === CANT}" data-n="${n}">${n}</button>`).join('')}</div>
+      <p class="pie etiq-tiempo" style="opacity:1;margin:0">Segundos por pregunta (en grupo):</p>
+      <div class="cantidades tiempos" role="radiogroup" aria-label="Segundos por pregunta en grupo">${[10, 15, 20, 30, 45, 60].map(t => `<button class="tiem${t === TIEMPO ? ' sel' : ''}" role="radio" aria-checked="${t === TIEMPO}" data-t="${t}">${t} s</button>`).join('')}</div>
+      <div class="dos-btn"><button class="btn" id="b-solo">Jugar yo solo</button><button class="btn sec" id="b-grupo">Jugar en grupo</button></div>
+      <p class="pie" id="grupo-msg" style="opacity:1;min-height:1.2em"></p>
+    </div>
+    <a class="tienda-entrada" id="b-tienda" href="/tienda/"><span class="te-ico" aria-hidden="true">👕</span><span class="te-txt"><small>Próximamente</small><b>Tienda Lumbrera</b><span>Sudaderas y camisetas con frases de la Biblia</span></span><span aria-hidden="true" style="color:var(--ambar);font-size:1.3rem">→</span></a>
     <p class="pie" style="text-align:center;margin-top:1.2rem"><a href="jugar">¿Ya tienes un PIN? Entra en la partida</a></p>
     `;
   APP.querySelectorAll('[data-l]').forEach(b => b.onclick = () => verLibro(b.dataset.l));
   const bcr = document.getElementById('b-comp-racha'); if (bcr) bcr.onclick = compartirRacha;
-  document.getElementById('b-temas').onclick = verTemas;
+  document.getElementById('b-tienda').onclick = () => enviarMetrica({ e: 'tienda' });
   const br = document.getElementById('b-rep'); if (br) br.onclick = () => repasar(null);
   APP.querySelectorAll('.cant').forEach(b => b.onclick = () => { CANT = +b.dataset.n; APP.querySelectorAll('.cant').forEach(x => { x.classList.toggle('sel', x === b); x.setAttribute('aria-checked', x === b); }); });
   document.getElementById('b-solo').onclick = async () => practicaLibre(await libro(libP().id), CANT);
@@ -743,10 +762,7 @@ function pintarExtra() {
     <div class="tarjeta-x dia"><span class="ico">💡</span><div class="txt"><b>Pregunta del día</b><span>${enun}</span>
       <div class="resp" id="resp-dia" hidden><b style="color:var(--ambar)">${esc(respuesta)}</b>${q.exp ? `<span class="pie" style="opacity:1">${esc(q.exp)}</span>` : ''}<span class="pie" style="opacity:1">${enlaceRV(q.ref)}</span></div>
       <button class="btn peq sec" id="b-dia" style="margin-top:.6rem">Ver respuesta</button></div></div>
-    <button class="coleccion-entrada" id="b-coleccion"><span class="ce-ico" aria-hidden="true">🃏</span><span class="ce-txt"><b>Mi colección</b><span>${Object.keys(E.cartas || {}).length} de ${CARTAS ? CARTAS.length : 35} personajes · una carta por unidad</span></span><span aria-hidden="true">→</span></button>
-    <h2 class="grupo-t">Logros · ${conseguidos} de ${LOGROS.length}</h2>
-    <div class="logros">${LOGROS.map(l => `<div class="logro${(E.logros || {})[l.id] ? ' si' : ''}" title="${esc(l.t)}"><i>${l.i}</i>${esc(l.t)}</div>`).join('')}</div>`;
-  document.getElementById('b-coleccion').onclick = verColeccion;
+`;
   if (v) document.getElementById('b-verso').onclick = () => compartirVerso(v);
   document.getElementById('b-dia').onclick = e => { document.getElementById('resp-dia').hidden = false; e.target.remove(); if (!hoyC().dia) { contar('dia'); revisarMisiones(); pintarMisiones(); } };
 }
@@ -1700,9 +1716,115 @@ function salir() {
 }
 function volver() { if (LEC && LEC.modo === 'tema') { const id = LEC.tema.id; LEC = null; return verTema(id); } const id = LEC && (LEC.L ? LEC.L.id : LEC.vuelta); LEC = null; id ? verLibro(id) : inicio(); }
 
+// ===================== Mi progreso =====================
+async function verProgreso() {
+  ruta('progreso');
+  APP.dataset.vista = 'progreso';
+  const [cat, T] = await Promise.all([catalogo(), temas().catch(() => null)]);
+  await cartas().catch(() => null);
+  const P = T ? progresoTemas(T) : null;
+  const nLec = Object.keys(E.lecciones).length, nCartas = Object.keys(E.cartas || {}).length;
+  const conseguidos = LOGROS.filter(l => (E.logros || {})[l.id]).length;
+  const libros = cat.libros.filter(b => b.preguntas).map(b => {
+    const total = Math.ceil(b.preguntas / 10), hechas = Object.keys(E.lecciones).filter(k => k.startsWith(b.id + '-')).length;
+    return `<button data-l="${b.id}"><b>${esc(b.nombre)}</b><small>${hechas} de ${total} lecciones</small><span class="barra"><i style="width:${Math.min(100, 100 * hechas / total)}%"></i></span></button>`;
+  }).join('');
+  const temasH = T ? T.temas.map(t => { const h = P.hechasT(t), n = t.lecciones.length; return `<button data-tema="${t.id}"><b>${esc(t.nombre)}</b><small>${h} de ${n}</small><span class="barra"><i style="width:${100 * h / n}%"></i></span></button>`; }).join('') : '';
+  APP.innerHTML = cabecera(`<button class="cerrar" id="b-atras" aria-label="Volver al inicio">←</button>`) + `
+    <h1 class="t">Tu progreso</h1><p class="sub">Todo lo que llevas aprendido en Lumbrera.</p>
+    <div class="cifras-p">
+      <div><b>🔥 ${rachaViva()}</b><span>Racha (días)</span></div>
+      <div><b>${E.mejorRacha || 0}</b><span>Mejor racha</span></div>
+      <div><b>⭐ ${E.xp}</b><span>Puntos</span></div>
+      <div><b>${nLec}</b><span>Lecciones</span></div>
+      <div><b>🃏 ${nCartas}</b><span>Cartas de ${CARTAS ? CARTAS.length : 35}</span></div>
+      <div><b>🪙 ${E.talentos || 0}</b><span>Talentos</span></div>
+    </div>
+    <div class="dos-btn"><button class="btn peq sec" id="b-comp-racha2">📤 Compartir mi racha</button><button class="btn peq sec" id="b-col">🃏 Ver mis cartas</button></div>
+    <h2 class="grupo-t">Libros</h2><div class="prog-lib">${libros}</div>
+    ${temasH ? `<h2 class="grupo-t">Temas</h2><div class="prog-lib">${temasH}</div>` : ''}
+    <h2 class="grupo-t">Logros · ${conseguidos} de ${LOGROS.length}</h2>
+    <div class="logros">${LOGROS.map(l => `<div class="logro${(E.logros || {})[l.id] ? ' si' : ''}" title="${esc(l.t)}"><i>${l.i}</i>${esc(l.t)}</div>`).join('')}</div>
+    <div class="copia" id="copia"></div>`;
+  document.getElementById('b-atras').onclick = () => { delete APP.dataset.vista; inicio(); };
+  document.getElementById('b-comp-racha2').onclick = compartirRacha;
+  document.getElementById('b-col').onclick = verColeccion;
+  APP.querySelectorAll('.prog-lib [data-l]').forEach(b => b.onclick = () => verLibro(b.dataset.l));
+  APP.querySelectorAll('.prog-lib [data-tema]').forEach(b => b.onclick = () => verTema(b.dataset.tema));
+  pintarCopia();
+  scrollTo(0, 0);
+}
+
+// ===================== Copia del progreso (código para pasarlo a otro móvil) =====================
+var COPIA_T = null;
+function copiaLocal() { try { return JSON.parse(localStorage.getItem('lumbrera-copia') || 'null'); } catch { return null; } }
+function codigoAzar(n) { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(n))].map(x => A[x % 32]).join(''); }
+const verCodigo = c => c.slice(0, 4) + '-' + c.slice(4);
+async function subirCopia() {
+  const c = copiaLocal(); if (!c) return 0;
+  const r = await fetch('/api/copia', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ codigo: c.codigo, clave: c.clave, datos: { E, AJ, clave: c.clave } }) });
+  if (r.ok) { c.fecha = Date.now(); try { localStorage.setItem('lumbrera-copia', JSON.stringify(c)); } catch {} }
+  return r.status;
+}
+function programarCopia() { if (!copiaLocal()) return; clearTimeout(COPIA_T); COPIA_T = setTimeout(() => subirCopia().catch(() => {}), 15000); }
+addEventListener('pagehide', () => { if (COPIA_T) { clearTimeout(COPIA_T); COPIA_T = null; subirCopia().catch(() => {}); } });
+async function crearCopia() {
+  for (let i = 0; i < 3; i++) {
+    try { localStorage.setItem('lumbrera-copia', JSON.stringify({ codigo: codigoAzar(8), clave: codigoAzar(24) })); } catch { throw new Error('Tu navegador no deja guardar datos.'); }
+    const st = await subirCopia().catch(() => 0);
+    if (st === 200) return copiaLocal();
+    if (st !== 409) break;
+  }
+  try { localStorage.removeItem('lumbrera-copia'); } catch {}
+  throw new Error('No se ha podido crear la copia. Revisa tu conexión y prueba otra vez.');
+}
+function pintarCopia(msg = '') {
+  const h = document.getElementById('copia'); if (!h) return;
+  const c = copiaLocal();
+  const fecha = c && c.fecha ? new Date(c.fecha).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  h.innerHTML = `<h3>🔐 Copia de tu progreso</h3>
+    ${c ? `<p class="pie" style="opacity:1;margin:0">Tu código (guárdalo, por ejemplo con una captura):</p><div class="codigo">${verCodigo(c.codigo)}</div>
+      <p class="pie" style="opacity:1;margin:.2rem 0 .6rem">La copia se actualiza sola al aprender${fecha ? ` · última: ${fecha}` : ''}. Con este código recuperas tus lecciones, racha, cartas y liga en otro móvil.</p>
+      <div class="dos-btn"><button class="btn peq sec" id="b-cop-subir">Actualizar ahora</button><button class="btn peq sec" id="b-cop-comp">📤 Guardar el código</button></div>`
+    : `<p class="pie" style="opacity:1;margin:0 0 .6rem">Tu progreso solo está en este móvil. Crea un código de 8 letras y, si cambias de móvil o borras los datos, lo recuperas. No hace falta cuenta ni correo.</p>
+      <button class="btn peq" id="b-cop-crear">Crear mi código</button>`}
+    <p class="pie" style="opacity:1;margin:1rem 0 0"><b>¿Tienes un código de otro móvil?</b></p>
+    <label for="i-copia" class="pie" style="opacity:1;position:absolute;left:-9999px">Código de copia</label>
+    <input id="i-copia" placeholder="ABCD-2345" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button class="btn peq sec" id="b-cop-rec">Recuperar progreso</button>
+    <p class="pie" id="cop-msg" style="opacity:1;min-height:1.2em;margin:.5rem 0 0">${esc(msg)}</p>`;
+  const m = t => { const e = document.getElementById('cop-msg'); if (e) e.textContent = t; };
+  const bc = document.getElementById('b-cop-crear'); if (bc) bc.onclick = async () => { bc.disabled = true; m('Creando…'); try { await crearCopia(); pintarCopia('✅ Listo. Guarda tu código en un sitio seguro.'); } catch (e) { bc.disabled = false; m(e.message); } };
+  const bs = document.getElementById('b-cop-subir'); if (bs) bs.onclick = async () => { bs.disabled = true; const st = await subirCopia().catch(() => 0); pintarCopia(st === 200 ? '✅ Copia actualizada.' : 'No se ha podido actualizar. Revisa tu conexión.'); };
+  const bk = document.getElementById('b-cop-comp'); if (bk) bk.onclick = () => compartir(`🔐 Mi código de copia de Lumbrera: ${verCodigo(c.codigo)} (guárdalo para recuperar tu progreso)`, URL_APP);
+  document.getElementById('b-cop-rec').onclick = async () => {
+    const codigo = document.getElementById('i-copia').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!/^[A-HJ-NP-Z2-9]{8}$/.test(codigo)) return m('El código tiene 8 letras y números, por ejemplo ABCD-2345.');
+    m('Buscando…');
+    let d; try { const r = await fetch('/api/copia/' + codigo, { cache: 'no-store' }); if (r.status === 404) return m('No encontramos ese código. Revisa que esté bien escrito.'); if (!r.ok) throw 0; d = await r.json(); } catch { return m('No se ha podido conectar. Prueba otra vez.'); }
+    const X = (d.datos && d.datos.E) || {};
+    const nl = Object.keys(X.lecciones || {}).length;
+    const v = document.createElement('div'); v.className = 'pie-lec'; v.style.zIndex = 30;
+    v.innerHTML = `<div class="dentro"><h3>¿Recuperar esta copia?</h3><p>La copia tiene <b>${X.xp || 0} puntos</b> y <b>${nl} lecciones</b>. Sustituirá el progreso de este móvil (${E.xp} puntos y ${Object.keys(E.lecciones).length} lecciones).</p>
+      <button class="btn grande" id="b-rec-si">Sí, recuperar</button><button class="btn sec grande" id="b-rec-no">Cancelar</button></div>`;
+    document.body.appendChild(v);
+    v.querySelector('#b-rec-no').onclick = () => { v.remove(); m(''); };
+    v.querySelector('#b-rec-si').onclick = () => {
+      try {
+        localStorage.setItem(CLAVE_E, JSON.stringify(X));
+        if (d.datos.AJ) localStorage.setItem(CLAVE_A, JSON.stringify(d.datos.AJ));
+        localStorage.setItem('lumbrera-copia', JSON.stringify({ codigo, clave: d.datos.clave, fecha: d.actualizado }));
+        sessionStorage.setItem('lumbrera-recuperado', '1');
+      } catch { return m('Tu navegador no deja guardar datos.'); }
+      location.replace(location.pathname);
+    };
+  };
+}
+
 // ===================== Arranque =====================
 const salvados = aplicarProtectores();
 if (salvados) setTimeout(() => avisar(`🛡️ Tu protector salvó tu racha (${salvados} día${salvados === 1 ? '' : 's'})`), 1200);
+try { if (sessionStorage.getItem('lumbrera-recuperado')) { sessionStorage.removeItem('lumbrera-recuperado'); setTimeout(() => avisar('✅ Progreso recuperado'), 900); } } catch {}
 E.mejorRacha = Math.max(E.mejorRacha || 0, rachaViva());
 anotarRachaAnio(rachaViva());
 metricaActivo();
@@ -1717,7 +1839,7 @@ const lib = new URLSearchParams(location.search).get('libro');
 const temaIni = new URLSearchParams(location.search).get('tema');
 // Si se entra por un enlace directo (libro, temas, colección…), debajo queda el inicio para que «atrás» lleve ahí
 if (!necesitaBienvenida() && (lib || temaIni || /[?&](temas|coleccion)\b/.test(location.search))) try { history.replaceState({ v: 'inicio', p: null, d: 0 }, '', location.href); } catch (e) {}
-temaIni && !necesitaBienvenida() ? verTema(temaIni).catch(inicio) : new URLSearchParams(location.search).has('temas') && !necesitaBienvenida() ? verTemas().catch(inicio) : new URLSearchParams(location.search).has('coleccion') && !necesitaBienvenida() ? verColeccion().catch(inicio) : lib ? verLibro(lib).catch(inicio) : inicio();
+location.hash === '#progreso' && !necesitaBienvenida() ? (history.replaceState({ v: 'inicio', p: null, d: 0 }, '', location.pathname), verProgreso().catch(inicio)) : temaIni && !necesitaBienvenida() ? verTema(temaIni).catch(inicio) : new URLSearchParams(location.search).has('temas') && !necesitaBienvenida() ? verTemas().catch(inicio) : new URLSearchParams(location.search).has('coleccion') && !necesitaBienvenida() ? verColeccion().catch(inicio) : lib ? verLibro(lib).catch(inicio) : inicio();
 </script>
 <!-- Cloudflare Web Analytics (sin cookies) -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e0ce934667604de6846373325dd96382"}'></script>

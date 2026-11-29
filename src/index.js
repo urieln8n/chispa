@@ -1,6 +1,6 @@
 // Chispa en Cloudflare: el Worker sirve la web, la API y reparte cada partida a su Durable Object.
 import QRCode from 'qrcode';
-import { json, iguales, aleatorio, limpiarCuestionario, normalizarLugar, huella, marcaDe } from './comun.js';
+import { json, iguales, aleatorio, limpiarCuestionario, normalizarLugar, huella, marcaDe, sha256 } from './comun.js';
 import { semanaLiga, diaLiga, jugadorDe, apodoValido, grupoValido, LIGA_MAX_ENVIO } from './liga.js';
 import { endpointValido, horaValida, zonaValida } from './push.js';
 import { montarRondas, limpiarExtra, PACKS } from './fiesta-packs.js';
@@ -77,6 +77,7 @@ function paresMetrica(b) {
     sumar(modo === 'leccion' ? 'lecciones' : modo === 'repaso' ? 'repasos' : 'partidas_libres', true, true);
     if (b.perfecta === true && modo === 'leccion') sumar('perfectas', true, true);
   } else if (b.e === 'compartir') sumar('compartidos', true, true);
+  else if (b.e === 'tienda') sumar('tienda_clics', true, true);
   else if (b.e === 'embudo') {
     if (!['bienvenida_vista', 'bienvenida_fin', 'primera_leccion', 'racha_2'].includes(b.paso)) return null;
     sumar('emb_' + b.paso, true, true);
@@ -273,6 +274,26 @@ async function api(req, env, url, ruta) {
       if (!res.ocupado) { const d = diaLiga(); try { await st.metricaSumar([[d, 'grupo_partidas', 1], ['S:' + semanaLiga(), 'grupo_partidas', 1], ['M:' + d.slice(0, 7), 'grupo_partidas', 1]]); } catch {} return json({ ...res, n: quiz.preguntas.length }); }
     }
     return json({ error: 'No se ha podido crear la partida, prueba otra vez' }, 503);
+  }
+  // Lumbrera: copia del progreso con un código (sin cuentas). Solo quien tiene la clave secreta puede sobrescribirla.
+  if (ruta === 'copia' && m === 'POST') {
+    if (env.MARCA !== 'fe') return json({ error: 'No disponible' }, 404);
+    const b = await cuerpo();
+    const codigo = String(b.codigo || ''), clave = String(b.clave || '');
+    if (!/^[A-HJ-NP-Z2-9]{8}$/.test(codigo) || !/^[A-HJ-NP-Z2-9]{24}$/.test(clave)) return json({ error: 'Código no válido' }, 400);
+    if (!b.datos || typeof b.datos !== 'object' || !b.datos.E || typeof b.datos.E !== 'object') return json({ error: 'Faltan los datos' }, 400);
+    const datos = JSON.stringify({ E: b.datos.E, AJ: b.datos.AJ && typeof b.datos.AJ === 'object' ? b.datos.AJ : null, clave });
+    if (datos.length > 400000) return json({ error: 'La copia es demasiado grande' }, 413);
+    const r = await st.copiaGuardar({ codigo, hash: await sha256(codigo + ':' + clave), datos });
+    if (r.error) return json({ error: 'Ese código ya existe' }, 409);
+    if (r.nueva) { const d = diaLiga(); try { await st.metricaSumar([[d, 'copias', 1]]); } catch {} }
+    return json({ ok: true });
+  }
+  if (/^copia\/[A-HJ-NP-Z2-9]{8}$/.test(ruta) && m === 'GET') {
+    if (env.MARCA !== 'fe') return json({ error: 'No disponible' }, 404);
+    const f = await st.copiaLeer(ruta.slice(6));
+    if (!f) return json({ error: 'No encontrado' }, 404);
+    return json({ datos: JSON.parse(f.datos), actualizado: f.actualizado }, 200, { 'cache-control': 'no-store' });
   }
   // Semana de la liga (LIGA_PRUEBA_SEMANA / LIGA_PRUEBA_ANTERIOR solo existen en pruebas locales, nunca en Cloudflare)
   const semanaL = () => env.LIGA_PRUEBA_SEMANA || semanaLiga(), anteriorL = () => env.LIGA_PRUEBA_ANTERIOR || semanaLiga(Date.now() - 7 * 864e5);

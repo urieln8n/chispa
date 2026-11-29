@@ -53,6 +53,23 @@ export class Almacen extends DurableObject {
     await this.ctx.storage.delete('q:' + id);
   }
 
+  // ---- Copias del progreso de Lumbrera (código de 8 letras para pasarlo a otro móvil) ----
+  copiaTabla() {
+    const sql = this.ctx.storage.sql;
+    sql.exec('CREATE TABLE IF NOT EXISTS copias (codigo TEXT PRIMARY KEY, hash TEXT NOT NULL, datos TEXT NOT NULL, actualizado INTEGER NOT NULL)');
+    return sql;
+  }
+  async copiaGuardar({ codigo, hash, datos }) {
+    const sql = this.copiaTabla();
+    const fila = sql.exec('SELECT hash FROM copias WHERE codigo = ?', codigo).toArray()[0];
+    if (fila && fila.hash !== hash) return { error: 'ocupado' };
+    const ahora = Date.now();
+    sql.exec('INSERT INTO copias (codigo, hash, datos, actualizado) VALUES (?, ?, ?, ?) ON CONFLICT(codigo) DO UPDATE SET datos = excluded.datos, actualizado = excluded.actualizado', codigo, hash, datos, ahora);
+    if (!fila) sql.exec('DELETE FROM copias WHERE actualizado < ?', ahora - 400 * 864e5); // copias sin usar en más de un año
+    return { ok: true, nueva: !fila };
+  }
+  async copiaLeer(codigo) { return this.copiaTabla().exec('SELECT datos, actualizado FROM copias WHERE codigo = ?', codigo).toArray()[0] || null; }
+
   // ---- Informes ----
   async guardarInforme(inf) { await this.ctx.storage.put('inf:' + inf.pin, inf); }
   async leerInforme(pin) { return (await this.ctx.storage.get('inf:' + pin)) || null; }
