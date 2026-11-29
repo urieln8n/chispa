@@ -214,7 +214,9 @@ function montar(api) {
       vers.malla.position.copy(cam).addScaledVector(haciaCentro, d / Math.max(haciaCentro.dot(dirC), 0.3));
       vers.malla.quaternion.copy(camara.quaternion);
       vers.malla.scale.set(lado, lado, 1);
-      vers.malla.material.opacity = op * Math.min(0.6 + 0.4 * brillo, 1);
+      // Sin sudadera en pantalla (secciones de fotos o texto) el versículo se apaga suavemente
+      vers.visible3d = (vers.visible3d ?? 1) + ((visible ? 1 : 0) - (vers.visible3d ?? 1)) * 0.08;
+      vers.malla.material.opacity = op * vers.visible3d * Math.min(0.6 + 0.4 * brillo, 1);
     }
 
     raton.ox += (raton.x - raton.ox) * 0.04; raton.oy += (raton.y - raton.oy) * 0.04;
