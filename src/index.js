@@ -78,6 +78,8 @@ function paresMetrica(b) {
     if (b.perfecta === true && modo === 'leccion') sumar('perfectas', true, true);
   } else if (b.e === 'compartir') sumar('compartidos', true, true);
   else if (b.e === 'tienda') sumar('tienda_clics', true, true);
+  // De dónde llega la gente: ?ref=yt-simeon, ig-…, tt-… (lista corta y controlada para no llenar la tabla)
+  else if (b.e === 'ref') { if (typeof b.ref !== 'string' || !/^(yt|ig|tt|fb|qr|web)-[a-z0-9-]{1,24}$/.test(b.ref)) return null; sumar('ref_' + b.ref, true, true); }
   else if (b.e === 'embudo') {
     if (!['bienvenida_vista', 'bienvenida_fin', 'primera_leccion', 'racha_2'].includes(b.paso)) return null;
     sumar('emb_' + b.paso, true, true);

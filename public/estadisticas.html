@@ -126,6 +126,7 @@ function pintar(d) {
     ${embudo(dias, v)}
     <div class="dos-col"><div><h2>¿Cómo nos conocieron?</h2><p class="nota">Últimos 30 días · respuestas de la bienvenida</p>${barras(dias, v, 'origen_', ORIGENES)}</div>
     <div><h2>¿Para qué aprenden?</h2><p class="nota">Últimos 30 días</p>${barras(dias, v, 'motivo_', MOTIVOS)}</div></div>
+    <h2>Visitas desde vídeos y enlaces</h2><p class="nota">Últimos 30 días · enlaces con <code>?ref=</code> (por ejemplo <code>yt-simeon</code>)</p>${refs(dias, P)}
     <h2>Personas activas por día</h2><p class="nota">Últimos 30 días</p>${grafico(dias, x => v(x, 'activos'), 'activas')}
     <h2>Lecciones terminadas por día</h2><p class="nota">Últimos 30 días · solo lecciones del camino (sin repasos ni partidas)</p>${grafico(dias, x => v(x, 'lecciones'), 'lecciones')}
     <details><summary>Ver la tabla día a día</summary><div class="tabla-wrap"><table>
@@ -153,6 +154,11 @@ function embudo(dias, v) {
 function barras(dias, v, pref, nombres) {
   const items = Object.entries(nombres).map(([k, t]) => ({ t, n: suma30(dias, v, pref + k) })).sort((a, b) => b.n - a.n);
   return filas(items, Math.max(...items.map(i => i.n)));
+}
+function refs(dias, P) {
+  const tot = {}; dias.forEach(x => Object.entries(P[x] || {}).forEach(([k, n]) => { if (k.startsWith('ref_')) tot[k.slice(4)] = (tot[k.slice(4)] || 0) + n; }));
+  const items = Object.entries(tot).map(([t, n]) => ({ t: t.replace(/[^a-z0-9-]/g, ''), n })).sort((a, b) => b.n - a.n);
+  return items.length ? filas(items, Math.max(...items.map(i => i.n))) : '<p class="nota">Todavía no ha llegado nadie desde un enlace con <code>?ref=</code>.</p>';
 }
 function fechaCorta(iso) { return new Date(iso + 'T12:00:00Z').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); }
 function grafico(dias, valor, unidad) {

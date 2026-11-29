@@ -1879,6 +1879,8 @@ libro('genesis').then(() => { revisarLogros(); }).catch(() => {});
 versoDelDia(); // carga los versículos del día en segundo plano
 var LIGA_INV = (new URLSearchParams(location.search).get('liga') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || null;
 var IR_RETO = new URLSearchParams(location.search).has('reto');
+// Etiqueta de seguimiento de enlaces (?ref=yt-simeon): se cuenta una vez por sesión, sin datos personales
+(function () { try { const r = (new URLSearchParams(location.search).get('ref') || '').toLowerCase(); if (/^(yt|ig|tt|fb|qr|web)-[a-z0-9-]{1,24}$/.test(r) && !sessionStorage.getItem('lumbrera-ref')) { sessionStorage.setItem('lumbrera-ref', r); enviarMetrica({ e: 'ref', ref: r }); } } catch (e) {} })();
 var IR_GRUPO = location.hash === '#grupo'; // se lee antes de que inicio() limpie la dirección
 const lib = new URLSearchParams(location.search).get('libro');
 const temaIni = new URLSearchParams(location.search).get('tema');
