@@ -6,7 +6,7 @@
   <title>Lumbrera · Ropa con raíz bíblica</title>
   <meta name="description" content="Sudaderas y camisetas con frases bíblicas en español. Impresas bajo pedido en Barcelona. Muy pronto.">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#F3EDE2">
+  <meta name="theme-color" content="#1B1640">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
 
@@ -29,29 +29,29 @@
     @font-face { font-family: Inter; font-weight: 400; src: url(fonts/inter-400.woff2) format("woff2"); font-display: swap; }
     @font-face { font-family: Inter; font-weight: 700; src: url(fonts/inter-700.woff2) format("woff2"); font-display: swap; }
     :root {
-      --m3d-fondo: #F3EDE2;
-      --m3d-texto: #2B2A2E;
-      --m3d-acento: #9C5B1E;
-      --m3d-sobre-acento: #F3EDE2;
+      --m3d-fondo: #1B1640;
+      --m3d-texto: #F4F1EA;
+      --m3d-acento: #F2C46B;
+      --m3d-sobre-acento: #1B1640;
       --m3d-fuente: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-      --ambar: #E2B04A;
-      --tierra: #7A5C45;
+      --ambar: #F2C46B;
+      --tierra: #B9B2D9;
     }
     .m3d-titulo { font-family: Anton, Impact, sans-serif; font-weight: 400; letter-spacing: .01em; text-transform: uppercase; line-height: 1; }
     .m3d-cabecera__marca span { font-family: Anton, Impact, sans-serif; font-weight: 400; letter-spacing: .14em; font-size: 1.35rem; }
-    .m3d-boton { background: var(--m3d-texto); color: var(--m3d-fondo); letter-spacing: .06em; text-transform: uppercase; font-size: .9rem; }
+    .m3d-boton { background: var(--ambar); color: #1B1640; letter-spacing: .06em; text-transform: uppercase; font-size: .9rem; }
     .m3d-boton--fantasma { background: transparent; color: var(--m3d-texto); border-color: var(--m3d-texto); }
     .versiculo { font-family: Fraunces, Georgia, serif; font-style: italic; font-size: clamp(1.15rem, 1.8vw, 1.5rem); color: var(--tierra); line-height: 1.45; margin: 1.2rem 0 .3rem; }
     .cita { font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: var(--tierra); }
-    .aviso { background: var(--m3d-texto); color: var(--m3d-fondo); text-align: center; font-size: .78rem; font-weight: 700; letter-spacing: .14em; padding: .55rem 1rem; position: relative; z-index: 6; }
+    .aviso-x { background: var(--m3d-texto); color: var(--m3d-fondo); text-align: center; font-size: .78rem; font-weight: 700; letter-spacing: .14em; padding: .55rem 1rem; position: relative; z-index: 6; }
     .colores { display: flex; gap: .7rem; margin: 1.2rem 0; flex-wrap: wrap; }
     .colores span { display: inline-flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 700; }
     .colores i { width: 1.4rem; height: 1.4rem; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
     .lista { list-style: none; padding: 0; margin: 1.4rem 0; display: grid; gap: .6rem; }
     .lista li { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid color-mix(in srgb, var(--m3d-texto) 18%, transparent); padding-bottom: .6rem; font-size: 1.02rem; }
     .lista b { white-space: nowrap; }
-    .pack { border-radius: 1.2rem; padding: 1.2rem 1.4rem; background: var(--m3d-texto); color: var(--m3d-fondo); margin-top: .9rem; }
-    .pack.tierra { background: var(--tierra); }
+    .pack { border-radius: 1.2rem; padding: 1.2rem 1.4rem; background: #2A2163; color: #F4F1EA; margin-top: .9rem; }
+    .pack.tierra { background: #F2C46B; color: #1B1640; } .pack.tierra small { color: #1B1640; }
     .pack small { display: block; color: var(--ambar); font-weight: 700; letter-spacing: .12em; font-size: .72rem; }
     .pack strong { display: block; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 1.7rem; letter-spacing: .02em; margin: .2rem 0; }
     .pack s { opacity: .6; margin-left: .4rem; font-weight: 400; }
@@ -75,8 +75,8 @@
 
   <main data-motor3d
         data-modelo="assets/sudadera.glb"
-        data-acento="#E2B04A"
-        data-fondo="#F3EDE2"
+        data-acento="#F2C46B"
+        data-fondo="#1B1640"
         data-poster="assets/poster.webp"
         data-objetos='[
           {"id":"salvia","tipo":"copia","de":"estrella","color":"#7E9474"},
