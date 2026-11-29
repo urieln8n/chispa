@@ -123,7 +123,7 @@ ESTILO = '''<link rel="stylesheet" href="/styles.css">
 CABECERA = '''<header class="sup"><a class="marca" href="/"><img src="/app/icono-192.png" alt="" width="34" height="34">Lumbrera</a>
 <a class="btn peq" href="/aprender">Jugar gratis</a></header>'''
 
-PIE = '''<footer class="pie-p"><p><a href="/blog/">Blog</a> · <a href="/aprender">Aprende la Biblia jugando</a> · <a href="/preguntas">Preguntas bíblicas</a> · <a href="/grupos">Para grupos</a> · <a href="/privacidad-lumbrera">Privacidad</a></p>
+PIE = '''<footer class="pie-p"><p><a href="/blog/">Blog</a> · <a href="/aprender">Aprende la Biblia jugando</a> · <a href="/preguntas">Preguntas bíblicas</a> · <a href="/grupos">Para grupos</a> · <a href="/tienda/">Tienda</a> · <a href="/privacidad-lumbrera">Privacidad</a></p>
 <p>Hecho por Andrés Rendón · <a href="https://www.andresrendon.com/">Visita mi web</a> · <a href="https://www.instagram.com/andresrendon.ai/">Sígueme en Instagram</a></p>
 <p>Las citas bíblicas son fragmentos breves de la Reina-Valera 1960 (© Sociedades Bíblicas en América Latina, 1960; © renovado Sociedades Bíblicas Unidas, 1988), con enlace al texto completo.</p></footer>'''
 

@@ -151,6 +151,8 @@ async function atender(req, env) {
         if (paginas[ruta]) return env.ASSETS.fetch(new Request(new URL(paginas[ruta] + url.search, url), req));
         if (/^\/(panel|editor|presentar|estadisticas|bingo-|aprender|grupos|lider|preguntas|privacidad-lumbrera)/.test(ruta)) return Response.redirect(url.origin + '/', 302);
       }
+      // Lumbrera: /shop lleva a la tienda
+      if (env.MARCA === 'fe' && (ruta === '/shop' || ruta.startsWith('/shop/'))) return Response.redirect(url.origin + '/tienda/', 301);
       // Verificación de Google Search Console (Lumbrera)
       if (env.MARCA === 'fe' && ruta === '/google4d510a5713a71d14.html') return new Response('google-site-verification: google4d510a5713a71d14.html', { headers: { 'content-type': 'text/html; charset=utf-8' } });
       // Libros publicados de Lumbrera (para el sitemap y llms.txt: se actualizan solos al añadir un libro)
@@ -164,7 +166,7 @@ async function atender(req, env) {
         return new Response(LLMS_LUMBRERA.replaceAll('{{ORIGEN}}', url.origin) + extra, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
       }
       if (ruta === '/sitemap.xml') {
-        const urls = env.MARCA === 'fe' ? ['/', '/grupos', '/lider', '/preguntas', ...(await librosFe()).map(b => '/preguntas/' + b.id), '/blog/', ...(await blogFe()).map(a => '/blog/' + a.slug), '/jugar', '/privacidad'] : ['/', '/privacidad'];
+        const urls = env.MARCA === 'fe' ? ['/', '/grupos', '/lider', '/preguntas', ...(await librosFe()).map(b => '/preguntas/' + b.id), '/blog/', ...(await blogFe()).map(a => '/blog/' + a.slug), '/tienda/', '/jugar', '/privacidad'] : ['/', '/privacidad'];
         return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => `<url><loc>${url.origin}${u}</loc></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
       }
       // Las páginas de preguntas son solo de Lumbrera
