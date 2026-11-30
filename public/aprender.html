@@ -213,6 +213,10 @@
   .cn-caja{width:min(300px,100%);display:grid;gap:.7rem;text-align:center;background:var(--noche);border:1px solid rgba(242,196,107,.4);border-radius:24px;padding:1.1rem 1rem 1rem;box-shadow:0 20px 50px rgba(0,0,0,.5)}.cn-caja .carta .arte svg{width:66%;height:66%}.carta-nueva{background:rgba(10,8,30,.9)}.tema-claro .cn-caja{background:#FBF5E9;border-color:#E3B85C}.cn-caja .carta{text-align:left;animation:gira-c .6s ease}.cn-tit{font-family:var(--tit);font-weight:800;font-size:1.5rem;color:#F2C46B;margin:0}
   @keyframes entra-c{from{opacity:0}}@keyframes gira-c{from{transform:rotateY(80deg) scale(.85);opacity:0}}
   @media(prefers-reduced-motion:reduce){.carta-nueva,.cn-caja .carta{animation:none}}
+  button.carta.pj{font:inherit;text-align:left;padding:0;cursor:pointer}button.carta.pj:focus-visible{outline:3px solid var(--ambar);outline-offset:2px}button.carta.pj.hecha{border-color:var(--ambar);box-shadow:0 0 0 2px rgba(242,196,107,.5),0 8px 22px rgba(0,0,0,.3)}
+  .pj-ficha{display:grid;gap:1rem;margin-top:.4rem}.pj-ficha .carta{max-width:230px;margin:0 auto;width:100%}.pj-ficha .pj-pend{filter:saturate(.75)}.pj-txt{display:grid;gap:.6rem}.pj-txt .t{margin:0}.pj-txt .sub{margin:0}
+  @media(min-width:520px){.pj-ficha{grid-template-columns:230px 1fr;align-items:center}}
+  .pj-prox{display:flex;flex-wrap:wrap;gap:8px}.pj-prox span{padding:.4rem .8rem;border-radius:999px;border:1px dashed #433a86;color:var(--suave);font-weight:700;font-size:.85rem}.tema-claro .pj-prox span{border-color:#D8C9A8}
   .tema-claro .coleccion-entrada{border-color:#E3B85C}.tema-claro .carta.bloq{border-color:#D8C9A8}
   .partida.arriba{padding:.9rem 1rem;background:linear-gradient(160deg,#25265e 0%,#1d3557 100%);border-color:#3d5c8c}
   .partida.arriba h2::before{content:'🎲 '}
@@ -521,6 +525,8 @@ function urlVista(v, p) {
   if (v === 'tema') return 'aprender?tema=' + encodeURIComponent(p);
   if (v === 'temas') return 'aprender?temas';
   if (v === 'coleccion') return 'aprender?coleccion';
+  if (v === 'personajes') return 'aprender?personajes';
+  if (v === 'personaje') return 'aprender?personaje=' + encodeURIComponent(p);
   if (v === 'liga') return 'aprender#liga';
   if (v === 'ajustes') return 'aprender#ajustes';
   if (v === 'progreso') return 'aprender#progreso';
@@ -547,6 +553,8 @@ function pintarRuta(s) {
     case 'temas': return verTemas().catch(inicio);
     case 'tema': return verTema(s.p).catch(inicio);
     case 'coleccion': return verColeccion().catch(inicio);
+    case 'personajes': return verPersonajes().catch(inicio);
+    case 'personaje': return verPersonaje(s.p).catch(inicio);
     case 'liga': return E.liga ? verLiga() : formLiga({});
     case 'ajustes': return ajustes();
     case 'progreso': return verProgreso();
@@ -716,6 +724,7 @@ async function inicio() {
   if (!DESDE_ATRAS && history.state && history.state.d > 0) { history.go(-history.state.d); return; }
   try { history.replaceState({ v: 'inicio', p: null, d: 0 }, '', location.pathname.endsWith('aprender') ? 'aprender' : './'); } catch (e) {}
   if (necesitaBienvenida()) return bienvenida();
+  if (IR_PJ) { const id = IR_PJ; IR_PJ = null; await catalogo(); return id === '*' ? verPersonajes().catch(inicio) : verPersonaje(id).catch(inicio); }
   const cat = await catalogo();
   const cont = await tarjetaContinuar(cat);
   const libP = () => cat.libros.find(b => b.id === LIBRO_P && b.preguntas) || cat.libros[0];
@@ -1156,9 +1165,61 @@ async function verColeccion() {
       <p class="sub">Completa una unidad y su carta es tuya. Hay una por cada unidad de cada libro.</p>
       <div class="temas-prog" role="progressbar" aria-label="Cartas conseguidas" aria-valuemin="0" aria-valuemax="${C.length}" aria-valuenow="${tengo}"><i style="width:${100 * tengo / C.length}%"></i></div>
       <p class="pie" style="opacity:1;margin:.35rem 0 0">${tengo} de ${C.length} cartas</p></div>
+    <button class="coleccion-entrada" id="b-personajes"><span class="ce-ico" aria-hidden="true">${temporadaNavidad() ? '🎄' : '🧑‍🤝‍🧑'}</span><span class="ce-txt"><b>Aprende por personajes</b><span>${temporadaNavidad() ? 'Nuevo: Simeón, María, José, los magos… los personajes de la Navidad' : 'Una lección de 10 preguntas sobre cada personaje'}</span></span><span aria-hidden="true">→</span></button>
     ${porLibro.map(l => `<h2 class="grupo-t">${esc(nombreLib(l))}</h2><div class="cartas">${C.filter(c => c.libro === l).map(c => htmlCarta(c, tieneCarta(c.id))).join('')}</div>`).join('')}`;
   document.getElementById('b-atras').onclick = inicio;
+  document.getElementById('b-personajes').onclick = verPersonajes;
   scrollTo(0, 0);
+}
+
+// ===================== Aprende por personajes (una lección de 10 preguntas por personaje) =====================
+// Progreso: E.pj['simeon'] = { estrellas, fecha }. Enlaces directos: ?personajes y ?personaje=<id> (para los vídeos).
+let PJS = null;
+async function personajes() { if (!PJS) PJS = await fetch(BASE + 'biblia/personajes-lecciones.json').then(r => r.json()); return PJS; }
+function htmlCartaPJ(p, h) {
+  const [a, b] = COL_LIB[p.libros[0]] || ['#332B6E', '#241E52'];
+  return `<button class="carta pj${h ? ' hecha' : ''}" data-pj="${p.id}" style="--a:${a};--b:${b}"><div class="arte">${p.svg}</div><div class="pie-c"><small>${h ? '★'.repeat(h.estrellas) + '☆'.repeat(3 - h.estrellas) : '10 preguntas'}</small><b>${esc(p.nombre)}</b><span>«${esc(p.frase)}»</span></div></button>`;
+}
+async function verPersonajes() {
+  ruta('personajes');
+  APP.dataset.vista = 'coleccion';
+  const D = await personajes(); E.pj = E.pj || {};
+  const hechos = D.personajes.filter(p => E.pj[p.id]).length;
+  APP.innerHTML = cabecera(`<button class="cerrar" id="b-atras" aria-label="Volver a las cartas">←</button>`) + `
+    <div class="temas-cab"><small>Aprende por personajes</small><h1 class="t">Conoce a cada personaje</h1>
+      <p class="sub">Una lección de 10 preguntas sobre la vida de cada uno, con su cita de la Reina-Valera 1960.</p>
+      <div class="temas-prog" role="progressbar" aria-label="Personajes completados" aria-valuemin="0" aria-valuemax="${D.personajes.length}" aria-valuenow="${hechos}"><i style="width:${100 * hechos / D.personajes.length}%"></i></div>
+      <p class="pie" style="opacity:1;margin:.35rem 0 0">${hechos} de ${D.personajes.length} personajes</p></div>
+    ${D.grupos.map(g => `<h2 class="grupo-t">${g.icono} ${esc(g.nombre)}</h2><div class="cartas">${g.ids.map(id => D.personajes.find(p => p.id === id)).filter(Boolean).map(p => htmlCartaPJ(p, E.pj[p.id])).join('')}</div>`).join('')}
+    ${D.proximamente && D.proximamente.length ? `<h2 class="grupo-t">Próximamente</h2><div class="pj-prox">${D.proximamente.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}`;
+  document.getElementById('b-atras').onclick = () => (history.state && history.state.d > 0 ? history.back() : verColeccion());
+  APP.querySelectorAll('[data-pj]').forEach(b => b.onclick = () => verPersonaje(b.dataset.pj));
+  scrollTo(0, 0);
+}
+async function verPersonaje(id) {
+  const D = await personajes(), p = D.personajes.find(x => x.id === id);
+  if (!p) return verPersonajes();
+  ruta('personaje', id);
+  APP.dataset.vista = 'coleccion';
+  E.pj = E.pj || {}; const h = E.pj[p.id], [a, b] = COL_LIB[p.libros[0]] || ['#332B6E', '#241E52'];
+  APP.innerHTML = cabecera(`<button class="cerrar" id="b-atras" aria-label="Volver a los personajes">←</button>`) + `
+    <div class="pj-ficha"><div class="carta${h ? '' : ' pj-pend'}" style="--a:${a};--b:${b}"><div class="arte">${p.svg}</div><div class="pie-c"><small>${h ? 'Completado · ' + '★'.repeat(h.estrellas) + '☆'.repeat(3 - h.estrellas) : 'Personaje'}</small><b>${esc(p.nombre)}</b><span>«${esc(p.frase)}»</span>${enlaceRV(p.ref)}</div></div>
+      <div class="pj-txt"><h1 class="t">${esc(p.nombre)}</h1><p class="sub">${esc(p.resumen)}</p>
+        <button class="btn grande" id="b-pj">${h ? 'Repetir la lección' : 'Empezar · 10 preguntas'}</button>
+        <button class="btn sec grande" id="b-pj-comp">📤 Compartir</button></div></div>
+    <button class="coleccion-entrada" id="b-pj-todos"><span class="ce-ico" aria-hidden="true">🧑‍🤝‍🧑</span><span class="ce-txt"><b>Ver todos los personajes</b><span>${D.personajes.length} lecciones, una por personaje</span></span><span aria-hidden="true">→</span></button>`;
+  document.getElementById('b-atras').onclick = () => (history.state && history.state.d > 1 ? history.back() : verPersonajes());
+  document.getElementById('b-pj').onclick = () => empezarPersonaje(p);
+  document.getElementById('b-pj-comp').onclick = () => { enviarMetrica({ e: 'compartir', que: 'personaje' }); compartir(`¿Cuánto sabes de ${p.nombre}? 10 preguntas de la Biblia en Lumbrera.`, URL_APP + '?personaje=' + p.id); };
+  document.getElementById('b-pj-todos').onclick = verPersonajes;
+  scrollTo(0, 0);
+}
+function empezarPersonaje(p) {
+  // Se juega como una lección de tema; el progreso se guarda aparte, en E.pj
+  const t = { id: 'pj-' + p.id, nombre: p.nombre, icono: '🧑', lecciones: [{ titulo: 'Su historia' }] };
+  LEC = { L: null, tema: t, temaLi: 0, pj: p, cola: p.preguntas.map(q => ({ ...q })), total: p.preguntas.length, bien: 0, errores: 0, xp: 0, fallidas: new Set(), modo: 'tema', combo: 0, mejorCombo: 0 };
+  enviarMetrica({ e: 'personaje', id: p.id });
+  pintarPregunta();
 }
 
 let CANT = 20, TIEMPO = 20, LIBRO_P = 'genesis';
@@ -1291,7 +1352,12 @@ function terminar() {
   const rachaAntes = rachaViva();
   sumarXP(total);
   let estrellas = 0;
-  if (LEC.modo === 'tema') {
+  if (LEC.pj) {
+    estrellas = perfecta ? 3 : LEC.errores <= 2 ? 2 : 1;
+    E.pj = E.pj || {}; const prev = E.pj[LEC.pj.id];
+    E.pj[LEC.pj.id] = { estrellas: Math.max(estrellas, prev ? prev.estrellas : 0), fecha: hoyISO() };
+    guardarE(); enviarMetrica({ e: 'personaje', id: LEC.pj.id, fin: true });
+  } else if (LEC.modo === 'tema') {
     estrellas = perfecta ? 3 : LEC.errores <= 2 ? 2 : 1;
     E.temas = E.temas || {}; const kt = LEC.tema.id + '-' + LEC.temaLi, prev = E.temas[kt];
     E.temas[kt] = { estrellas: Math.max(estrellas, prev ? prev.estrellas : 0), fecha: hoyISO() };
@@ -1314,7 +1380,7 @@ function terminar() {
   const nombreLibro = LEC.tema ? LEC.tema.nombre : LEC.L ? LEC.L.nombre : (LIBROS[LEC.vuelta] ? LIBROS[LEC.vuelta].nombre : 'la Biblia');
   const textoCompartir = subioRacha && rachaViva() > 1
     ? `🔥 Llevo ${rachaViva()} días seguidos aprendiendo la Biblia en Lumbrera. ¿Te animas a seguirme el ritmo?`
-    : `${perfecta ? '🏆' : '⭐'} Acabo de ${LEC.modo === 'tema' ? 'aprender qué dice la Biblia sobre' : LEC.libre ? 'jugar una partida de' : 'completar una lección de'} ${LEC.modo === 'tema' ? nombreLibro.toLowerCase() : nombreLibro} en Lumbrera con un ${precision}% de aciertos. ¿Te atreves?`;
+    : `${perfecta ? '🏆' : '⭐'} Acabo de ${LEC.pj ? 'completar la lección de' : LEC.modo === 'tema' ? 'aprender qué dice la Biblia sobre' : LEC.libre ? 'jugar una partida de' : 'completar una lección de'} ${LEC.modo === 'tema' && !LEC.pj ? nombreLibro.toLowerCase() : nombreLibro} en Lumbrera con un ${precision}% de aciertos. ¿Te atreves?`;
   const tu = AJ.nombre ? `, ${esc(AJ.nombre)}` : '';
   APP.innerHTML = `<div class="fin">
     <div class="big">${perfecta ? '🏆' : '🎉'}</div>
@@ -1343,7 +1409,7 @@ function terminar() {
   avisarLogros(nuevosLogros);
   cartasNuevas.then(n => { if (n.length && APP.querySelector('.fin')) mostrarCarta(n[0], n.length); });
   setTimeout(revisarMisiones, 800);
-  document.getElementById('b-fin').onclick = () => LEC.modo === 'tema' ? verTema(LEC.tema.id) : LEC.libre || (LEC.modo === 'repaso' && !LEC.vuelta) ? inicio() : verLibro(LEC.L ? LEC.L.id : LEC.vuelta);
+  document.getElementById('b-fin').onclick = () => LEC.pj ? verPersonaje(LEC.pj.id) : LEC.modo === 'tema' ? verTema(LEC.tema.id) : LEC.libre || (LEC.modo === 'repaso' && !LEC.vuelta) ? inicio() : verLibro(LEC.L ? LEC.L.id : LEC.vuelta);
 }
 // ===================== Avisos (notificaciones push) =====================
 // El servidor manda un aviso a la hora elegida si hoy aún no has hecho tu lección; el texto lo pone el service worker con tu racha.
@@ -1759,7 +1825,7 @@ function salir() {
   v.querySelector('#b-quedar').onclick = () => v.remove();
   v.querySelector('#b-irse').onclick = () => { v.remove(); volver(); };
 }
-function volver() { if (LEC && LEC.modo === 'tema') { const id = LEC.tema.id; LEC = null; return verTema(id); } const id = LEC && (LEC.L ? LEC.L.id : LEC.vuelta); LEC = null; id ? verLibro(id) : inicio(); }
+function volver() { if (LEC && LEC.pj) { const id = LEC.pj.id; LEC = null; return verPersonaje(id); } if (LEC && LEC.modo === 'tema') { const id = LEC.tema.id; LEC = null; return verTema(id); } const id = LEC && (LEC.L ? LEC.L.id : LEC.vuelta); LEC = null; id ? verLibro(id) : inicio(); }
 
 // ===================== Mi progreso =====================
 async function verProgreso() {
@@ -1879,6 +1945,8 @@ libro('genesis').then(() => { revisarLogros(); }).catch(() => {});
 versoDelDia(); // carga los versículos del día en segundo plano
 var LIGA_INV = (new URLSearchParams(location.search).get('liga') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || null;
 var IR_RETO = new URLSearchParams(location.search).has('reto');
+// ?personaje=simeon (enlace de los vídeos) y ?personajes: se abren al llegar al inicio, también después de la bienvenida
+var IR_PJ = (new URLSearchParams(location.search).get('personaje') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24) || (new URLSearchParams(location.search).has('personajes') ? '*' : null);
 // Etiqueta de seguimiento de enlaces (?ref=yt-simeon): se cuenta una vez por sesión, sin datos personales
 (function () { try { const r = (new URLSearchParams(location.search).get('ref') || '').toLowerCase(); if (/^(yt|ig|tt|fb|qr|web)-[a-z0-9-]{1,24}$/.test(r) && !sessionStorage.getItem('lumbrera-ref')) { sessionStorage.setItem('lumbrera-ref', r); enviarMetrica({ e: 'ref', ref: r }); } } catch (e) {} })();
 var IR_GRUPO = location.hash === '#grupo'; // se lee antes de que inicio() limpie la dirección
