@@ -1825,7 +1825,7 @@ function salir() {
   v.querySelector('#b-quedar').onclick = () => v.remove();
   v.querySelector('#b-irse').onclick = () => { v.remove(); volver(); };
 }
-function volver() { if (LEC && LEC.pj) { const id = LEC.pj.id; LEC = null; return verPersonaje(id); } if (LEC && LEC.modo === 'tema') { const id = LEC.tema.id; LEC = null; return verTema(id); } const id = LEC && (LEC.L ? LEC.L.id : LEC.vuelta); LEC = null; id ? verLibro(id) : inicio(); }
+function volver() { if (LEC && LEC.pj) { const id = LEC.pj.id; LEC = null; return verPersonaje(id); } if (LEC && LEC.modo === 'tema') { const id = LEC.tema.id; LEC = null; return verTema(id); } if (LEC && (LEC.modo === 'reto' || LEC.libre)) { LEC = null; return inicio(); } /* reto y partida a medida se abren desde el inicio: se vuelve ahí */ const id = LEC && (LEC.L ? LEC.L.id : LEC.vuelta); LEC = null; id ? verLibro(id) : inicio(); }
 
 // ===================== Mi progreso =====================
 async function verProgreso() {
