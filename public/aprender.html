@@ -741,6 +741,7 @@ async function inicio() {
     <p class="sub">Lecciones cortas de Génesis, Éxodo, los Evangelios y Hechos. Temas, liga y cartas, en la barra de abajo.</p>
     ${cont ? cont.html : ''}
     <div id="reto"></div>
+    <button class="coleccion-entrada" id="b-pj-inicio"><span class="ce-ico" aria-hidden="true">${temporadaNavidad() ? '🎄' : '🧑‍🤝‍🧑'}</span><span class="ce-txt"><b>${temporadaNavidad() ? 'Personajes de la Navidad' : 'Aprende por personajes'}</b><span>${temporadaNavidad() ? 'Simeón, María, José, los magos… 10 preguntas de cada uno' : 'Una lección de 10 preguntas sobre cada personaje'}</span></span><span aria-hidden="true">→</span></button>
     ${E.bv && E.bv.motivo === 'grupo' ? `<div class="lider-t"><b>👥 Para tu grupo</b><span class="pie" style="opacity:1">Partidas con PIN en la pantalla y liga semanal de tu grupo.</span><div class="dos-btn"><button class="btn peq" id="b-lider-partida">Crear partida</button><a class="btn sec peq" href="lider">Panel del líder</a></div></div>` : ''}
     <div class="meta"><div class="anillo" style="--p:${pct}"><span>${pct}%</span></div>
       <div><b>Meta de hoy: ${E.meta} puntos</b><div class="pie" style="opacity:1">${xpHoy() >= E.meta ? '¡Cumplida! Vuelve mañana para mantener la racha.' : `Llevas ${xpHoy()}. Una lección son unos 100.`}</div></div></div>
@@ -768,6 +769,7 @@ async function inicio() {
   APP.querySelectorAll('[data-l]').forEach(b => b.onclick = () => verLibro(b.dataset.l));
   const bcr = document.getElementById('b-comp-racha'); if (bcr) bcr.onclick = compartirRacha;
   document.getElementById('b-tienda').onclick = () => enviarMetrica({ e: 'tienda' });
+  document.getElementById('b-pj-inicio').onclick = verPersonajes;
   const br = document.getElementById('b-rep'); if (br) br.onclick = () => repasar(null);
   APP.querySelectorAll('.cant').forEach(b => b.onclick = () => { CANT = +b.dataset.n; APP.querySelectorAll('.cant').forEach(x => { x.classList.toggle('sel', x === b); x.setAttribute('aria-checked', x === b); }); });
   document.getElementById('b-solo').onclick = async () => practicaLibre(await libro(libP().id), CANT);
