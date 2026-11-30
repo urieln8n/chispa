@@ -38,6 +38,7 @@
   .stat.racha b{color:#FF9A4D}.stat.xp b{color:var(--ambar)}
   h1.t{font-size:1.8rem;margin:.4rem 0 .2rem}
   .sub{color:var(--suave);margin:0 0 1rem}
+  .lema-inicio{font-style:italic;font-weight:600;font-size:1.05rem;line-height:1.4}.lema-inicio a{font-style:normal;font-weight:800;font-size:.85rem;color:var(--ambar);text-decoration:none;white-space:nowrap}.lema-inicio a:hover{text-decoration:underline}
   .meta{display:flex;align-items:center;gap:1rem;background:var(--noche2);border:1px solid #433a86;border-radius:20px;padding:1rem 1.1rem;margin:.6rem 0 1.4rem}
   .anillo{--p:0;width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--ambar) calc(var(--p)*1%),#332B6E 0);display:grid;place-items:center;flex:none}
   .anillo span{width:44px;height:44px;border-radius:50%;background:var(--noche2);display:grid;place-items:center;font-weight:800;font-size:.85rem}
@@ -738,7 +739,7 @@ async function inicio() {
   APP.innerHTML = cabecera() + `
     ${AJ.nombre ? `<p class="saludo">Hola, ${esc(AJ.nombre)} 👋</p>` : ''}
     <h1 class="t">Aprende la Biblia</h1>
-    <p class="sub">Lecciones cortas de Génesis, Éxodo, los Evangelios y Hechos. Temas, liga y cartas, en la barra de abajo.</p>
+    <p class="sub lema-inicio">«Lámpara es a mis pies tu palabra, y lumbrera a mi camino.» <a href="${urlRV('Salmos 119:105')}" target="_blank" rel="noopener">Salmos 119:105</a></p>
     ${cont ? cont.html : ''}
     <div id="reto"></div>
     <button class="coleccion-entrada" id="b-pj-inicio"><span class="ce-ico" aria-hidden="true">${temporadaNavidad() ? '🎄' : '🧑‍🤝‍🧑'}</span><span class="ce-txt"><b>${temporadaNavidad() ? 'Personajes de la Navidad' : 'Aprende por personajes'}</b><span>${temporadaNavidad() ? 'Simeón, María, José, los magos… 10 preguntas de cada uno' : 'Una lección de 10 preguntas sobre cada personaje'}</span></span><span aria-hidden="true">→</span></button>
