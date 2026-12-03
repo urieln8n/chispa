@@ -126,6 +126,7 @@
   .op:disabled{cursor:default}
   .vf{grid-template-columns:1fr 1fr}.vf .op{text-align:center;font-size:1.1rem;padding:.9rem .6rem}
   .rapido{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:.7rem 0 .3rem}.rapido button{border:0;border-radius:20px;padding:1.1rem .6rem;font:inherit;font-weight:800;font-size:1.2rem;color:#fff;cursor:pointer;display:grid;gap:.25rem;justify-items:center;box-shadow:0 5px 0 rgba(0,0,0,.28)}.rapido button span{font-size:2rem;line-height:1}.rapido button small{font-size:.8rem;font-weight:700;opacity:.95}.rapido .r-solo{background:linear-gradient(160deg,#f59e0b,#d97706)}.rapido .r-grupo{background:linear-gradient(160deg,#8b5cf6,#6d28d9)}.rapido button:disabled{opacity:.6}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:.6rem 0}.chips .cant{padding:.55em .9em;font-size:.98rem}.conf-g h2{font-size:1.1rem;margin:1.1rem 0 0}.conf-g .cantidades{margin:.6rem 0}
   .rapido-pie{text-align:center;margin:.2rem 0 1rem;font-size:.92rem}.rapido-pie a{font-weight:800}
   .zona{min-height:120px;border:2px dashed #433a86;border-radius:16px;padding:10px;display:grid;gap:8px;margin-bottom:12px;align-content:start}
   .zona .vacio{color:#7E76AE;font-weight:700;text-align:center;padding:1.6rem 0}
@@ -530,6 +531,7 @@ function urlVista(v, p) {
   if (v === 'coleccion') return 'aprender?coleccion';
   if (v === 'personajes') return 'aprender?personajes';
   if (v === 'personaje') return 'aprender?personaje=' + encodeURIComponent(p);
+  if (v === 'grupo') return 'aprender#grupo';
   if (v === 'liga') return 'aprender#liga';
   if (v === 'ajustes') return 'aprender#ajustes';
   if (v === 'progreso') return 'aprender#progreso';
@@ -558,6 +560,7 @@ function pintarRuta(s) {
     case 'coleccion': return verColeccion().catch(inicio);
     case 'personajes': return verPersonajes().catch(inicio);
     case 'personaje': return verPersonaje(s.p).catch(inicio);
+    case 'grupo': return verGrupo().catch(inicio);
     case 'liga': return E.liga ? verLiga() : formLiga({});
     case 'ajustes': return ajustes();
     case 'progreso': return verProgreso();
@@ -741,7 +744,7 @@ async function inicio() {
   APP.innerHTML = cabecera() + `
     ${AJ.nombre ? `<p class="saludo">Hola, ${esc(AJ.nombre)} 👋</p>` : ''}
     <h1 class="t">Aprende la Biblia</h1>
-    <div class="rapido"><button class="r-solo" id="r-solo"><span aria-hidden="true">▶</span>Jugar solo<small>10 preguntas, ya</small></button><button class="r-grupo" id="r-grupo"><span aria-hidden="true">👥</span>Jugar en grupo<small>Con PIN, cada uno en su móvil</small></button></div>
+    <div class="rapido"><button class="r-solo" id="r-solo"><span aria-hidden="true">▶</span>Jugar solo<small>10 preguntas, ya</small></button><button class="r-grupo" id="r-grupo"><span aria-hidden="true">👥</span>Jugar en grupo<small>Elige y crea la partida</small></button></div>
     <p class="rapido-pie" id="r-msg"><a href="jugar">Tengo un PIN</a> · <a href="#grupo" id="r-medida">Elegir libro y preguntas</a></p>
     ${cont ? cont.html : ''}
     <div id="reto"></div>
@@ -783,7 +786,7 @@ async function inicio() {
   document.getElementById('b-grupo').onclick = () => crearGrupo(CANT, TIEMPO, libP().id);
   // Juego rápido: un toque y a jugar (10 preguntas; en grupo, 20 s por pregunta)
   document.getElementById('r-solo').onclick = async () => practicaLibre(await libro(libP().id), 10);
-  document.getElementById('r-grupo').onclick = () => crearGrupo(10, 20, libP().id, null, 'r-grupo', 'r-msg');
+  document.getElementById('r-grupo').onclick = () => verGrupo();
   document.getElementById('r-medida').onclick = e => { e.preventDefault(); document.getElementById('grupo').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   const bc = document.getElementById('b-continuar'); if (bc) bc.onclick = () => empezar(cont.L, cont.ui, cont.li);
   const bl = document.getElementById('b-lider-partida'); if (bl) bl.onclick = () => document.getElementById('grupo').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -791,7 +794,7 @@ async function inicio() {
   if (IR_RETO && !APP.dataset.vista) { IR_RETO = false; if (!retoHecho()) return jugarReto(); }
   if (LIGA_INV && !APP.dataset.vista) { const g = LIGA_INV; LIGA_INV = null; if (!E.liga || E.liga.grupo !== g) return formLiga({ grupo: g, invitado: true }); }
   // Desde la página para líderes (/grupos) se llega con #grupo: baja directo a la partida en grupo
-  if (IR_GRUPO) { IR_GRUPO = false; const ir = () => setTimeout(() => { const g = document.getElementById('grupo'); if (g) g.scrollIntoView({ block: 'center' }); }, 50); document.readyState === 'complete' ? ir() : addEventListener('load', ir, { once: true }); }
+  if (IR_GRUPO) { IR_GRUPO = false; return verGrupo().catch(inicio); }
 }
 function pintarMisiones() {
   const h = document.getElementById('misiones'); if (!h) return;
@@ -1242,11 +1245,49 @@ function practicaLibre(L, n) {
   pintarPregunta();
 }
 // Partida en grupo: se crea en el servidor y esta pantalla pasa a ser la del presentador (proyector o tele)
-async function crearGrupo(n, tiempo, libroId = 'genesis', temaId = null, idBtn = 'b-grupo', idMsg = 'grupo-msg') {
+// Configurar la partida en grupo: de qué (libro, tema o personajes), cuántas preguntas, segundos, e iniciar
+let GCONF = { tipo: 'libro', id: null };
+async function verGrupo() {
+  ruta('grupo');
+  APP.dataset.vista = 'grupo';
+  const [cat, T, P] = await Promise.all([catalogo(), temas().catch(() => ({ temas: [] })), personajes().catch(() => ({ personajes: [] }))]);
+  const listas = {
+    libro: cat.libros.filter(b => b.preguntas).map(b => ({ id: b.id, n: b.nombre })),
+    tema: T.temas.map(t => ({ id: t.id, n: (t.icono ? t.icono + ' ' : '') + t.nombre })),
+    personaje: P.personajes.length ? [{ id: '*', n: '⭐ Todos' }, ...P.personajes.map(p => ({ id: p.id, n: p.nombre }))] : []
+  };
+  if (!listas[GCONF.tipo].length) GCONF.tipo = 'libro';
+  const pintar = () => {
+    const L = listas[GCONF.tipo];
+    if (!L.some(x => x.id === GCONF.id)) GCONF.id = GCONF.tipo === 'libro' && L.some(x => x.id === LIBRO_P) ? LIBRO_P : L[0].id;
+    const unPj = GCONF.tipo === 'personaje' && GCONF.id !== '*';
+    APP.innerHTML = cabecera(`<button class="cerrar" id="b-atras" aria-label="Volver al inicio">←</button>`) + `<div class="conf-g">
+      <h1 class="t">👥 Jugar en grupo</h1>
+      <h2>1. ¿De qué jugamos?</h2>
+      <div class="cantidades" style="grid-template-columns:repeat(3,1fr)" role="radiogroup" aria-label="Tipo">${[['libro', '📖 Libro'], ['tema', '💡 Tema'], ['personaje', '🧑 Personajes']].filter(x => listas[x[0]].length).map(x => `<button class="cant${x[0] === GCONF.tipo ? ' sel' : ''}" role="radio" aria-checked="${x[0] === GCONF.tipo}" data-tipo="${x[0]}">${x[1]}</button>`).join('')}</div>
+      <div class="chips" role="radiogroup" aria-label="Elige">${L.map(x => `<button class="cant${x.id === GCONF.id ? ' sel' : ''}" role="radio" aria-checked="${x.id === GCONF.id}" data-id="${esc(x.id)}">${esc(x.n)}</button>`).join('')}</div>
+      <h2>2. ¿Cuántas preguntas?</h2>
+      ${unPj ? `<p class="pie" style="opacity:1;margin:.5rem 0">10 preguntas de este personaje.</p>` : `<div class="cantidades" role="radiogroup" aria-label="Número de preguntas">${[10, 20, 30, 50, 100, 150].map(n => `<button class="cant${n === CANT ? ' sel' : ''}" role="radio" aria-checked="${n === CANT}" data-n="${n}">${n}</button>`).join('')}</div>`}
+      <h2>3. Segundos por pregunta</h2>
+      <div class="cantidades" role="radiogroup" aria-label="Segundos por pregunta">${[10, 15, 20, 30, 45, 60].map(t => `<button class="cant${t === TIEMPO ? ' sel' : ''}" role="radio" aria-checked="${t === TIEMPO}" data-t="${t}">${t} s</button>`).join('')}</div>
+      <button class="btn grande" id="b-grupo" style="width:100%;margin-top:.8rem">▶ Iniciar partida</button>
+      <p class="pie" id="grupo-msg" style="opacity:1;min-height:1.2em;text-align:center"></p>
+      <p class="pie" style="text-align:center"><a href="jugar">¿Ya tienes un PIN? Entra en la partida</a></p></div>`;
+    document.getElementById('b-atras').onclick = inicio;
+    APP.querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => { GCONF.tipo = b.dataset.tipo; GCONF.id = null; pintar(); });
+    APP.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { GCONF.id = b.dataset.id; if (GCONF.tipo === 'libro') LIBRO_P = GCONF.id; pintar(); });
+    APP.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { CANT = +b.dataset.n; pintar(); });
+    APP.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TIEMPO = +b.dataset.t; pintar(); });
+    document.getElementById('b-grupo').onclick = () => crearGrupo(CANT, TIEMPO, GCONF.tipo === 'libro' ? GCONF.id : null, GCONF.tipo === 'tema' ? GCONF.id : null, 'b-grupo', 'grupo-msg', GCONF.tipo === 'personaje' ? GCONF.id : null);
+  };
+  pintar();
+  scrollTo(0, 0);
+}
+async function crearGrupo(n, tiempo, libroId = 'genesis', temaId = null, idBtn = 'b-grupo', idMsg = 'grupo-msg', pjId = null) {
   const b = document.getElementById(idBtn) || document.getElementById('b-grupo'), msg = document.getElementById(idMsg) || document.getElementById('grupo-msg');
   b.disabled = true; msg.textContent = 'Preparando la partida…';
   try {
-    const r = await fetch(BASE + 'api/libro/partida', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(temaId ? { n, tiempo, tema: temaId } : { n, tiempo, libro: libroId }) }).then(x => x.json());
+    const r = await fetch(BASE + 'api/libro/partida', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(pjId ? { n, tiempo, personaje: pjId } : temaId ? { n, tiempo, tema: temaId } : { n, tiempo, libro: libroId }) }).then(x => x.json());
     if (!r.pin) throw new Error(r.error || 'No se ha podido crear la partida');
     try { sessionStorage.setItem('chispa-host', JSON.stringify({ pin: r.pin, claveHost: r.claveHost, volver: 'aprender' })); } catch {}
     location.href = BASE + 'presentar?pin=' + r.pin;

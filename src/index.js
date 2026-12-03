@@ -270,6 +270,12 @@ async function api(req, env, url, ruta) {
       const t = T.temas.find(x => x.id === b.tema);
       if (!t) return json({ error: 'Ese tema no existe' }, 400);
       L = { nombre: t.nombre }; t.lecciones.forEach(l => l.preguntas.forEach(q => todas.push(q)));
+    } else if (b.personaje) {
+      // Partida en grupo de personajes: uno concreto o todos ('*')
+      const P = await env.ASSETS.fetch(new Request(new URL('/biblia/personajes-lecciones.json', url))).then(r => r.json());
+      const lista = b.personaje === '*' ? P.personajes : P.personajes.filter(x => x.id === b.personaje);
+      if (!lista.length) return json({ error: 'Ese personaje no existe' }, 400);
+      L = { nombre: b.personaje === '*' ? 'Personajes de la Biblia' : lista[0].nombre }; lista.forEach(x => x.preguntas.forEach(q => todas.push(q)));
     } else {
       const cat = await env.ASSETS.fetch(new Request(new URL('/biblia/libros.json', url))).then(r => r.json());
       const lid = cat.libros.some(x => x.id === b.libro && x.preguntas) ? b.libro : 'genesis';
