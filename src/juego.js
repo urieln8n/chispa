@@ -197,7 +197,9 @@ export class Juego extends DurableObject {
 
   resultado(p, rk = this.ranking(), i = rk.indexOf(p)) {
     const delante = i > 0 ? rk[i - 1] : null, u = p.ultimo || { ganados: 0, acierto: false, respondio: false };
+    const q = this.pregunta() || {};
     return { acierto: u.acierto, respondio: u.respondio, ganados: u.ganados, puntos: p.puntos, puesto: i + 1, racha: p.racha,
+      correcta: String((q.opciones || [])[q.correcta] ?? ''),
       delante: delante ? { apodo: delante.apodo, diferencia: delante.puntos - p.puntos } : null };
   }
 

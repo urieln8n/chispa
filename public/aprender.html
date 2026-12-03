@@ -118,13 +118,15 @@
   .prog{flex:1;height:16px;border-radius:99px;background:#332B6E;overflow:hidden}
   .prog i{display:block;height:100%;width:0;background:var(--ambar);border-radius:99px;transition:width .35s ease}
   .tipo{color:var(--suave);font-weight:800;font-size:.95rem;margin:.6rem 0 .3rem}
-  .enunciado{font-family:var(--tit);font-size:1.45rem;line-height:1.22;margin:0 0 1.2rem}
+  .enunciado{font-family:var(--tit);font-size:1.65rem;line-height:1.22;margin:0 0 1.2rem}
   .enunciado .hueco{display:inline-block;min-width:4.5em;border-bottom:3px solid var(--ambar);color:var(--ambar)}
   .ops{display:grid;gap:10px}
-  .op{border:2px solid #433a86;background:var(--noche2);color:var(--texto);border-radius:16px;padding:1rem 1.1rem;font-size:1.05rem;font-weight:700;text-align:left;cursor:pointer;box-shadow:0 3px 0 #120e2c}
+  .op{border:2px solid #433a86;background:var(--noche2);color:var(--texto);border-radius:16px;padding:1rem 1.1rem;font-size:1.15rem;font-weight:700;text-align:left;cursor:pointer;box-shadow:0 3px 0 #120e2c}
   .op.sel{border-color:var(--ambar);background:#3a2f63}
   .op:disabled{cursor:default}
-  .vf{grid-template-columns:1fr 1fr}.vf .op{text-align:center;font-size:1.2rem;padding:1.4rem}
+  .vf{grid-template-columns:1fr 1fr}.vf .op{text-align:center;font-size:1.1rem;padding:.9rem .6rem}
+  .rapido{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:.7rem 0 .3rem}.rapido button{border:0;border-radius:20px;padding:1.1rem .6rem;font:inherit;font-weight:800;font-size:1.2rem;color:#fff;cursor:pointer;display:grid;gap:.25rem;justify-items:center;box-shadow:0 5px 0 rgba(0,0,0,.28)}.rapido button span{font-size:2rem;line-height:1}.rapido button small{font-size:.8rem;font-weight:700;opacity:.95}.rapido .r-solo{background:linear-gradient(160deg,#f59e0b,#d97706)}.rapido .r-grupo{background:linear-gradient(160deg,#8b5cf6,#6d28d9)}.rapido button:disabled{opacity:.6}
+  .rapido-pie{text-align:center;margin:.2rem 0 1rem;font-size:.92rem}.rapido-pie a{font-weight:800}
   .zona{min-height:120px;border:2px dashed #433a86;border-radius:16px;padding:10px;display:grid;gap:8px;margin-bottom:12px;align-content:start}
   .zona .vacio{color:#7E76AE;font-weight:700;text-align:center;padding:1.6rem 0}
   .ficha{border:2px solid #433a86;background:var(--noche2);color:var(--texto);border-radius:14px;padding:.75rem .9rem;font-weight:700;text-align:left;cursor:pointer;display:flex;gap:.6rem;align-items:center}
@@ -739,7 +741,8 @@ async function inicio() {
   APP.innerHTML = cabecera() + `
     ${AJ.nombre ? `<p class="saludo">Hola, ${esc(AJ.nombre)} 👋</p>` : ''}
     <h1 class="t">Aprende la Biblia</h1>
-    <p class="sub lema-inicio">«Lámpara es a mis pies tu palabra, y lumbrera a mi camino.» <a href="${urlRV('Salmos 119:105')}" target="_blank" rel="noopener">Salmos 119:105</a></p>
+    <div class="rapido"><button class="r-solo" id="r-solo"><span aria-hidden="true">▶</span>Jugar solo<small>10 preguntas, ya</small></button><button class="r-grupo" id="r-grupo"><span aria-hidden="true">👥</span>Jugar en grupo<small>Con PIN, cada uno en su móvil</small></button></div>
+    <p class="rapido-pie" id="r-msg"><a href="jugar">Tengo un PIN</a> · <a href="#grupo" id="r-medida">Elegir libro y preguntas</a></p>
     ${cont ? cont.html : ''}
     <div id="reto"></div>
     <button class="coleccion-entrada" id="b-pj-inicio"><span class="ce-ico" aria-hidden="true">${temporadaNavidad() ? '🎄' : '🧑‍🤝‍🧑'}</span><span class="ce-txt"><b>${temporadaNavidad() ? 'Personajes de la Navidad' : 'Aprende por personajes'}</b><span>${temporadaNavidad() ? 'Simeón, María, José, los magos… 10 preguntas de cada uno' : 'Una lección de 10 preguntas sobre cada personaje'}</span></span><span aria-hidden="true">→</span></button>
@@ -764,6 +767,7 @@ async function inicio() {
       <div class="dos-btn"><button class="btn" id="b-solo">Jugar yo solo</button><button class="btn sec" id="b-grupo">Jugar en grupo</button></div>
       <p class="pie" id="grupo-msg" style="opacity:1;min-height:1.2em"></p>
     </div>
+    <p class="sub lema-inicio" style="text-align:center">«Lámpara es a mis pies tu palabra, y lumbrera a mi camino.» <a href="${urlRV('Salmos 119:105')}" target="_blank" rel="noopener">Salmos 119:105</a></p>
     <a class="tienda-entrada" id="b-tienda" href="/tienda/"><span class="te-ico" aria-hidden="true">👕</span><span class="te-txt"><small>Próximamente</small><b>Tienda Lumbrera</b><span>Sudaderas y camisetas con frases de la Biblia</span></span><span aria-hidden="true" style="color:var(--ambar);font-size:1.3rem">→</span></a>
     <p class="pie" style="text-align:center;margin-top:1.2rem"><a href="jugar">¿Ya tienes un PIN? Entra en la partida</a></p>
     `;
@@ -777,6 +781,10 @@ async function inicio() {
   APP.querySelectorAll('.libp').forEach(b => b.onclick = () => { LIBRO_P = b.dataset.lp; APP.querySelectorAll('.libp').forEach(x => { x.classList.toggle('sel', x === b); x.setAttribute('aria-checked', x === b); }); document.getElementById('txt-partida').textContent = `Preguntas al azar de ${libP().nombre}:`; });
   APP.querySelectorAll('.tiem').forEach(b => b.onclick = () => { TIEMPO = +b.dataset.t; APP.querySelectorAll('.tiem').forEach(x => { x.classList.toggle('sel', x === b); x.setAttribute('aria-checked', x === b); }); });
   document.getElementById('b-grupo').onclick = () => crearGrupo(CANT, TIEMPO, libP().id);
+  // Juego rápido: un toque y a jugar (10 preguntas; en grupo, 20 s por pregunta)
+  document.getElementById('r-solo').onclick = async () => practicaLibre(await libro(libP().id), 10);
+  document.getElementById('r-grupo').onclick = () => crearGrupo(10, 20, libP().id, null, 'r-grupo', 'r-msg');
+  document.getElementById('r-medida').onclick = e => { e.preventDefault(); document.getElementById('grupo').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   const bc = document.getElementById('b-continuar'); if (bc) bc.onclick = () => empezar(cont.L, cont.ui, cont.li);
   const bl = document.getElementById('b-lider-partida'); if (bl) bl.onclick = () => document.getElementById('grupo').scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (!APP.dataset.vista) { inicioRefresco(); pintarReto(); pintarMisiones(); pintarExtra(); pintarLigaTarjeta(); }
@@ -1234,8 +1242,8 @@ function practicaLibre(L, n) {
   pintarPregunta();
 }
 // Partida en grupo: se crea en el servidor y esta pantalla pasa a ser la del presentador (proyector o tele)
-async function crearGrupo(n, tiempo, libroId = 'genesis', temaId = null) {
-  const b = document.getElementById('b-grupo'), msg = document.getElementById('grupo-msg');
+async function crearGrupo(n, tiempo, libroId = 'genesis', temaId = null, idBtn = 'b-grupo', idMsg = 'grupo-msg') {
+  const b = document.getElementById(idBtn) || document.getElementById('b-grupo'), msg = document.getElementById(idMsg) || document.getElementById('grupo-msg');
   b.disabled = true; msg.textContent = 'Preparando la partida…';
   try {
     const r = await fetch(BASE + 'api/libro/partida', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(temaId ? { n, tiempo, tema: temaId } : { n, tiempo, libro: libroId }) }).then(x => x.json());
