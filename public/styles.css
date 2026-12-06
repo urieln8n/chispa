@@ -86,3 +86,17 @@ body.tema-fe .tarjeta{background:rgba(36,30,82,.85);border-color:#433a86}
 
 /* Evita el zoom por doble toque en botones sin bloquear el zoom con dos dedos */
 button,a,.op{touch-action:manipulation}
+
+/* Lumbrera: partidas en grupo con la paleta índigo + oro (dic 2026) */
+body.tema-fe{--coral:#B8506A;--turquesa:#2C8C8A;--violeta:#6657C4;--oro:#E3B552}
+body.tema-fe .opcion{box-shadow:0 10px 22px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.22);text-shadow:none;border-radius:20px}
+body.tema-fe .op-3.opcion{color:#1B1640}
+body.tema-fe .btn{box-shadow:0 8px 18px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.3);border-radius:16px}
+body.tema-fe .btn:active{transform:scale(.97);box-shadow:0 4px 10px -8px rgba(0,0,0,.6)}
+body.tema-fe .btn.sec{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);box-shadow:none}
+body.tema-fe .tarjeta{background:rgba(36,30,82,.85);border-color:rgba(255,255,255,.1)}
+body.tema-fe .res-ok{background:linear-gradient(160deg,#2C8F63,#1B5E44)}
+body.tema-fe .res-mal{background:linear-gradient(160deg,#A8435A,#6B2A3D)}
+body.tema-fe .res-nada{background:linear-gradient(160deg,#3A3270,#241E52)}
+body.tema-fe .rank div{border-color:rgba(255,255,255,.1);border-radius:18px}
+body.tema-fe.tema-claro .btn.sec{background:#fff;border-color:#E3D6BC}
