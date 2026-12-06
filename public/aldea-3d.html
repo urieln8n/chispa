@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tu aldea · prueba 3D · Lumbrera</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1B1640">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1B1640;font-family:Nunito,system-ui,sans-serif;color:#fff}
+  canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+  .hud{position:fixed;left:0;right:0;top:0;padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+  .hud>*{pointer-events:auto}
+  .tit{background:rgba(27,22,64,.72);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:8px 12px}
+  .tit a{color:#E3E8FF;font-weight:800;font-size:.8rem;text-decoration:none}
+  .tit b{display:block;font-family:Fraunces,Georgia,serif;font-size:1.15rem}
+  .tit span{font-size:.75rem;color:#E3E8FF}
+  .bot{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}
+  button{font:inherit;font-weight:800;font-size:.85rem;color:#1B1640;background:#F2C46B;border:0;border-radius:12px;min-height:46px;padding:0 14px;box-shadow:0 3px 0 #a9802f;cursor:pointer}
+  button.sec{background:rgba(27,22,64,.78);color:#fff;border:1px solid rgba(255,255,255,.3);box-shadow:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="tit"><a href="aldea-beta">‹ Volver a la beta</a><b>Prueba en 3D</b><span id="hora">Amanecer</span></div>
+  <div class="tit" style="text-align:right"><span>Fluidez</span><b id="fps">–</b><span>imágenes/s</span></div>
+</div>
+<div class="bot"><button id="b-hora">Parar la hora</button><button class="sec" id="b-gira">Girar la cámara</button></div>
+<script type="module">
+// Prueba de la aldea en 3D con Three.js: misma aldea guardada (E.aldea), luz que recorre el día y sombras reales.
+// Todo son formas sencillas hechas por código; al decidir, se cambian por modelos (Kenney, Quaternius, CC0).
+import * as THREE from '/aldea-arte/three.min.js';
+
+let E = {}; try { E = JSON.parse(localStorage.getItem('lumbrera-aprender') || '{}') || {}; } catch {}
+const DEMO = { camp: true, casa: true, gallinero: true, establo: true, cuadra: true, granero: true, g: 4, va: 2, c: 2, par: [3, 3, 2, 1, 0, 3], dado: 12 };
+const A = E.aldea && E.aldea.camp && !/[?&]demo\b/.test(location.search) ? E.aldea : DEMO;
+const vecinos = A.casa ? (A.dado >= 12 ? 2 : A.dado >= 6 ? 1 : 0) : 0;
+
+const lienzo = document.getElementById('c');
+const R = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .95;
+const S = new THREE.Scene();
+const CENTRO = new THREE.Vector3(5, 0, 5.2);
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+let giro = Math.PI / 4;
+function encuadra() {
+  const w = innerWidth, h = innerHeight, asp = w / h, s = Math.max(5.6, 5.2 / asp);
+  cam.left = -s * asp; cam.right = s * asp; cam.top = s; cam.bottom = -s; cam.updateProjectionMatrix();
+  cam.position.set(CENTRO.x + Math.cos(giro) * 30, 24, CENTRO.z + Math.sin(giro) * 30); cam.lookAt(CENTRO);
+  R.setSize(w, h, false);
+}
+addEventListener('resize', encuadra);
+
+// ---------- Luz ----------
+const cielo = new THREE.HemisphereLight(0xcfe6ff, 0x4a7a3a, 1.1); S.add(cielo);
+const sol = new THREE.DirectionalLight(0xffffff, 3); sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048); sol.shadow.normalBias = 0.03; sol.shadow.bias = -0.0002; sol.shadow.intensity = 0.75;
+Object.assign(sol.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 90 }); sol.shadow.camera.updateProjectionMatrix();
+sol.target.position.copy(CENTRO); S.add(sol, sol.target);
+
+// ---------- Piezas ----------
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: .9, ...o });
+const M = { hierba: mat(0x79c257), tierra: mat(0x8a5a3c), camino: mat(0xdcc08a), agua: mat(0x48a6d8, { roughness: .25, metalness: .1 }), arena: mat(0xe9d7a3), tronco: mat(0x7a4b2e), hoja: mat(0x3e9b52), hoja2: mat(0x55b866), pared: mat(0xf4e6c8), teja: mat(0xd9573f), rojo: mat(0xc8452f), teja2: mat(0x6a5fb8), madera: mat(0xb98552), puerta: mat(0x5a3520), maiz: mat(0x5aa846), mazorca: mat(0xf2c46b), blanco: mat(0xfbf8f2), negro: mat(0x2e2a26), rosa: mat(0xf4b6a6), naranja: mat(0xf29a2e), cresta: mat(0xd8382c), caballo: mat(0x9a6238), caballo2: mat(0xd9b27c), crin: mat(0x2a1a0e), tunica: mat(0x3f6fd0), piel: mat(0xe8b88a), pelo: mat(0x4a2b16), tela: mat(0xf3e2c0), oro: mat(0xf2c46b), ventana: mat(0xffe08a, { emissive: 0xffc94a, emissiveIntensity: 0 }) };
+const som = (m, recibe = true) => { m.castShadow = true; m.receiveShadow = recibe; return m; };
+const caja = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = som(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m)); o.position.set(x, y, z); return o; };
+const cono = (r, h, m, lados = 6, x = 0, y = 0, z = 0) => { const o = som(new THREE.Mesh(new THREE.ConeGeometry(r, h, lados), m)); o.position.set(x, y, z); return o; };
+const grupo = (x, z, ...hijos) => { const g = new THREE.Group(); g.position.set(x, 0, z); hijos.forEach(h => g.add(h)); S.add(g); return g; };
+
+// Suelo con cuadrícula suave
+const tx = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#7dc65a'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#74bc52'; x.fillRect(0, 0, 32, 32); x.fillRect(32, 32, 32, 32); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 20); t.magFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const suelo = new THREE.Mesh(new THREE.BoxGeometry(40, 1, 40), [M.tierra, M.tierra, new THREE.MeshStandardMaterial({ map: tx, roughness: 1 }), M.tierra, M.tierra, M.tierra]);
+suelo.position.set(5, -.5, 5); suelo.receiveShadow = true; S.add(suelo);
+// Estanque
+S.add(caja(4.5, .04, 4.5, M.arena, 2, .02, 8), Object.assign(caja(4, .06, 4, M.agua, 2, .03, 8), { castShadow: false }));
+grupo(1.6, 8, caja(.9, .12, .36, M.madera, 0, .12, 0), cono(.22, .7, M.tela, 3, .05, .55, 0));
+// Árboles
+const ARB = [[8, 0], [9, 1], [7, 0], [9.5, -.2], [8.4, 2], [7.2, 1.3], [2.6, 4.2], [10.8, 2.4], [-2, 3], [-3.2, 5.5], [3, -2.5], [10.8, 6.6], [5.5, 11], [-1.2, 10.6], [-3, -1], [12, -1], [12.5, 4], [-4, 8.5], [2, 12.5], [9, 12.5], [12, 10], [-2.5, 12.5], [6, -3.5], [13, 7.5], [-5, 1], [15, 2], [14, 12], [-6, 12]];
+ARB.forEach(([x, z], n) => { const k = .8 + (n * 37 % 10) / 22; grupo(x + .5, z + .5, caja(.16 * k, .7 * k, .16 * k, M.tronco, 0, .35 * k, 0), cono(.62 * k, 1.1 * k, M.hoja, 6, 0, 1 * k, 0), cono(.46 * k, .95 * k, M.hoja2, 6, 0, 1.6 * k, 0)); });
+// Casas
+const casa = (x, z, w, pared, teja, alto = 1) => { const t = cono(w * .86, .8, teja, 4, 0, alto + .4, 0); t.rotation.y = Math.PI / 4; return grupo(x, z, caja(w, alto, w, pared, 0, alto / 2, 0), t, caja(.26, .5, .04, M.puerta, 0, .25, w / 2 + .01), caja(.22, .22, .04, M.ventana, w * .28, alto * .62, w / 2 + .01), caja(.04, .22, .22, M.ventana, w / 2 + .01, alto * .62, 0)); };
+if (A.camp && !A.casa) { const t = cono(.8, 1, M.tela, 4, 0, .5, 0); t.rotation.y = Math.PI / 4; grupo(1.1, 1.1, t, caja(.2, .08, .2, M.puerta, 1.1, .04, .9), cono(.1, .3, M.naranja, 5, 1.1, .2, .9)); }
+if (A.casa) casa(1, 1, 1.3, M.pared, M.teja);
+if (vecinos >= 1) casa(3.2, .6, 1.15, M.pared, M.naranja);
+if (vecinos >= 2) casa(.6, 3.8, 1.15, M.pared, M.teja);
+if (A.granero) casa(5.6, .9, 1.6, M.rojo, M.teja2, 1.25);
+// Caminos
+if (A.casa) { for (let j = 6; j <= 9; j++) S.add(caja(1, .03, 1, M.camino, 4.5, .015, j + .5)); for (let i = 5; i <= 9; i++) S.add(caja(1, .03, 1, M.camino, i + .5, .015, 6.5)); for (let i = 0; i <= 6; i++) S.add(caja(1, .03, 1, M.camino, i + .5, .015, 2.5)); for (let j = 3; j <= 5; j++) S.add(caja(1, .03, 1, M.camino, 2.5, .015, j + .5)); }
+// Campo y maíz
+A.par.forEach((e, k) => { const x = 7 + (k % 2) * 2, z = 7.5 + Math.floor(k / 2); S.add(caja(1.94, .08, .94, M.tierra, x, .04, z)); if (!e) return; const h = [0, .22, .55, .95][Math.min(e, 3)]; for (let a = 0; a < 6; a++) for (let b = 0; b < 3; b++) { const px = x - .8 + a * .32, pz = z - .3 + b * .3; S.add(cono(.07 + h * .06, h, M.maiz, 5, px, .08 + h / 2, pz)); if (e >= 3) S.add(caja(.07, .2, .07, M.mazorca, px + .06, h * .62, pz)); } });
+// Corrales
+const valla = (x0, z0, x1, z1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) * 2); for (let k = 0; k <= n; k++) S.add(caja(.07, .5, .07, M.madera, x0 + (x1 - x0) * k / n, .25, z0 + (z1 - z0) * k / n)); const l = Math.hypot(x1 - x0, z1 - z0); [.2, .4].forEach(y => { const r = caja(x1 === x0 ? .04 : l, .05, z1 === z0 ? .04 : l, M.madera, (x0 + x1) / 2, y, (z0 + z1) / 2); S.add(r); }); };
+const CORR = [['gallinero', 4], ['establo', 6], ['cuadra', 8]].filter(c => A[c[0]]);
+CORR.forEach(([, x]) => { valla(x, 3, x + 2, 3); valla(x, 6, x + 2, 6); valla(x, 3, x, 6); valla(x + 2, 3, x + 2, 6); });
+
+// ---------- Animales y muñeco ----------
+const VIVOS = [];
+const pata = (m, x, z, alto = .22, g = .07) => { const p = new THREE.Group(); p.position.set(x, alto, z); p.add(caja(g, alto, g, m, 0, -alto / 2, 0)); return p; };
+function animal(tipo, x0, color) {
+  const g = new THREE.Group(), patas = [];
+  if (tipo === 'gallina') { g.add(caja(.26, .2, .18, color, 0, .22, 0), caja(.12, .14, .12, color, .16, .36, 0), caja(.08, .04, .05, M.naranja, .25, .35, 0), caja(.05, .06, .03, M.cresta, .16, .45, 0), caja(.08, .12, .1, color, -.16, .3, 0)); [[.04, .05], [.04, -.05]].forEach(([x, z]) => { const p = pata(M.naranja, x, z, .12, .03); patas.push(p); g.add(p); }); }
+  if (tipo === 'vaca') { g.add(caja(.74, .36, .36, M.blanco, 0, .44, 0), caja(.24, .2, .37, M.negro, -.1, .5, 0), caja(.16, .14, .37, M.negro, .2, .4, 0), caja(.24, .24, .26, M.blanco, .46, .56, 0), caja(.08, .12, .2, M.rosa, .6, .5, 0), caja(.04, .1, .04, M.pared, .44, .72, .1), caja(.04, .1, .04, M.pared, .44, .72, -.1), caja(.14, .06, .14, M.rosa, -.08, .24, 0)); [[.26, .12], [.26, -.12], [-.26, .12], [-.26, -.12]].forEach(([x, z]) => { const p = pata(M.blanco, x, z, .28, .09); patas.push(p); g.add(p); }); }
+  if (tipo === 'caballo') { const cu = caja(.18, .42, .2, color, .38, .78, 0); cu.rotation.z = -.5; g.add(caja(.74, .32, .3, color, 0, .58, 0), cu, caja(.3, .16, .18, color, .56, .98, 0), caja(.06, .4, .1, M.crin, .3, .86, 0), caja(.06, .34, .08, M.crin, -.4, .5, 0)); [[.26, .1], [.26, -.1], [-.26, .1], [-.26, -.1]].forEach(([x, z]) => { const p = pata(color, x, z, .44, .08); patas.push(p); g.add(p); }); }
+  const v = { g, patas, x0, t: Math.random() * 3, dest: null, vel: tipo === 'gallina' ? .5 : .32 };
+  g.position.set(x0 + .5 + Math.random(), 0, 3.6 + Math.random() * 1.8); g.rotation.y = Math.random() * 6; S.add(g); VIVOS.push(v);
+}
+for (let n = 0; n < Math.min(A.g || 0, 6); n++) animal('gallina', 4, n % 3 === 2 ? M.mazorca : M.blanco);
+for (let n = 0; n < Math.min(A.va || 0, 3); n++) animal('vaca', 6);
+for (let n = 0; n < Math.min(A.c || 0, 2); n++) animal('caballo', 8, n ? M.caballo2 : M.caballo);
+const YO = (() => { const g = new THREE.Group(), patas = [pata(M.piel, 0, .07, .2, .07), pata(M.piel, 0, -.07, .2, .07)]; const t = cono(.2, .55, M.tunica, 6, 0, .47, 0); g.add(t, caja(.3, .05, .3, M.oro, 0, .42, 0), som(new THREE.Mesh(new THREE.SphereGeometry(.14, 10, 8), M.piel)), ...patas); g.children[2].position.set(0, .86, 0); g.add(caja(.26, .1, .26, M.pelo, 0, .96, 0)); g.position.set(1.4, 0, 2.4); S.add(g); return { g, patas, dest: null, vel: 2.2 }; })();
+// Tocar el suelo para mover el muñeco
+const rayo = new THREE.Raycaster(), plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let abajo = null;
+lienzo.addEventListener('pointerdown', e => { abajo = [e.clientX, e.clientY]; });
+lienzo.addEventListener('pointerup', e => { if (!abajo || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) > 12) return; rayo.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam); const p = new THREE.Vector3(); if (rayo.ray.intersectPlane(plano, p)) YO.dest = p.clamp(new THREE.Vector3(-8, 0, -8), new THREE.Vector3(18, 0, 18)); });
+
+// ---------- Hora del día ----------
+let hora = .08, corre = true, girando = false;
+const C = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
+function luz() {
+  const ang = hora * Math.PI * 2, alto = Math.sin(ang), dia = Math.max(0, alto), bajo = 1 - Math.min(1, dia * 2.2);
+  sol.position.set(CENTRO.x + Math.cos(ang) * 30, Math.max(3, alto * 34), CENTRO.z + 14);
+  sol.intensity = .25 + dia * 2.1; sol.color.copy(C(0xffffff, 0xffa866, bajo));
+  cielo.intensity = 1 + dia * .25; cielo.color.copy(C(0xdfeeff, 0x9aa6e8, 1 - dia));
+  S.background = alto > 0 ? C(0xf2a878, 0x8fd0ff, Math.min(1, dia * 2.4)) : C(0xf2a878, 0x1b1640, Math.min(1, -alto * 3));
+  M.ventana.emissiveIntensity = alto < .12 ? 1.6 : 0;
+  document.getElementById('hora').textContent = alto < -.05 ? 'Noche' : hora < .12 ? 'Amanecer' : hora < .2 ? 'Mañana' : hora < .32 ? 'Mediodía' : hora < .42 ? 'Tarde' : 'Atardecer';
+}
+document.getElementById('b-hora').onclick = e => { corre = !corre; e.target.textContent = corre ? 'Parar la hora' : 'Seguir la hora'; };
+document.getElementById('b-gira').onclick = e => { girando = !girando; e.target.textContent = girando ? 'Parar el giro' : 'Girar la cámara'; };
+
+// ---------- Bucle ----------
+function mueve(v, dt, t) {
+  if (!v.dest) return v.patas.forEach(p => p.rotation.z *= .8);
+  const d = v.dest.clone().sub(v.g.position); d.y = 0; const l = d.length();
+  if (l < .05) { v.dest = null; return; }
+  v.g.position.add(d.normalize().multiplyScalar(Math.min(l, v.vel * dt)));
+  v.g.rotation.y = Math.atan2(-d.z, d.x);
+  v.patas.forEach((p, n) => p.rotation.z = Math.sin(t * 9 + n * Math.PI) * .5);
+}
+let antes = performance.now(), cuadros = 0, tFps = antes;
+function bucle(ahora) {
+  const dt = Math.min(.05, (ahora - antes) / 1000), t = ahora / 1000; antes = ahora;
+  if (corre) { hora = (hora + dt / 50) % 1; if (hora > .56) hora += dt / 12; }
+  if (girando) { giro += dt * .25; encuadra(); }
+  luz();
+  VIVOS.forEach(v => { v.t -= dt; if (v.t < 0 && !v.dest) { v.dest = new THREE.Vector3(v.x0 + .3 + Math.random() * 1.4, 0, 3.3 + Math.random() * 2.4); v.t = 2 + Math.random() * 5; } mueve(v, dt, t); });
+  mueve(YO, dt, t);
+  R.render(S, cam);
+  cuadros++; if (ahora - tFps > 1000) { document.getElementById('fps').textContent = Math.round(cuadros * 1000 / (ahora - tFps)); cuadros = 0; tFps = ahora; }
+  requestAnimationFrame(bucle);
+}
+encuadra(); luz(); window.__listo = true; requestAnimationFrame(bucle);
+window.__hora = h => { hora = h; corre = false; };
+</script>
+</body>
+</html>
