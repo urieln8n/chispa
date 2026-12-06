@@ -127,6 +127,7 @@ function pintar(d) {
     <div class="dos-col"><div><h2>¿Cómo nos conocieron?</h2><p class="nota">Últimos 30 días · respuestas de la bienvenida</p>${barras(dias, v, 'origen_', ORIGENES)}</div>
     <div><h2>¿Para qué aprenden?</h2><p class="nota">Últimos 30 días</p>${barras(dias, v, 'motivo_', MOTIVOS)}</div></div>
     <h2>Visitas desde vídeos y enlaces</h2><p class="nota">Últimos 30 días · enlaces con <code>?ref=</code> (por ejemplo <code>yt-simeon</code>)</p>${refs(dias, P)}
+    <h2>Tu aldea</h2><p class="nota">Últimos 30 días · «Abren» cuenta una vez por persona y día; campamento, parcela y animal, una vez por persona</p>${aldeaM(dias, v)}
     <h2>Aprende por personajes</h2><p class="nota">Últimos 30 días · cuántas veces se empieza y se termina la lección de cada personaje</p>${personajesM(dias, P)}
     <h2>Personas activas por día</h2><p class="nota">Últimos 30 días</p>${grafico(dias, x => v(x, 'activos'), 'activas')}
     <h2>Lecciones terminadas por día</h2><p class="nota">Últimos 30 días · solo lecciones del camino (sin repasos ni partidas)</p>${grafico(dias, x => v(x, 'lecciones'), 'lecciones')}
@@ -160,6 +161,11 @@ function refs(dias, P) {
   const tot = {}; dias.forEach(x => Object.entries(P[x] || {}).forEach(([k, n]) => { if (k.startsWith('ref_')) tot[k.slice(4)] = (tot[k.slice(4)] || 0) + n; }));
   const items = Object.entries(tot).map(([t, n]) => ({ t: t.replace(/[^a-z0-9-]/g, ''), n })).sort((a, b) => b.n - a.n);
   return items.length ? filas(items, Math.max(...items.map(i => i.n))) : '<p class="nota">Todavía no ha llegado nadie desde un enlace con <code>?ref=</code>.</p>';
+}
+function aldeaM(dias, v) {
+  const pasos = [['aldea_abre', 'Abren la aldea'], ['aldea_campamento', 'Levantan el campamento'], ['aldea_parcela', 'Aran su primera parcela'], ['aldea_animal', 'Compran su primer animal'], ['aldea_semana', 'Semanas terminadas'], ['aldea_descanso', 'Descansan el séptimo día']];
+  const ns = pasos.map(([k]) => suma30(dias, v, k));
+  return filas(pasos.map(([, t], i) => ({ t, n: ns[i] })), Math.max(...ns));
 }
 function personajesM(dias, P) {
   const ini = {}, fin = {}; dias.forEach(x => Object.entries(P[x] || {}).forEach(([k, n]) => { const m = /^personaje_(inicio|fin):([a-z0-9-]{1,24})$/.exec(k); if (m) { const o = m[1] === 'fin' ? fin : ini; o[m[2]] = (o[m[2]] || 0) + n; } }));

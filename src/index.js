@@ -78,6 +78,8 @@ function paresMetrica(b) {
     if (b.perfecta === true && modo === 'leccion') sumar('perfectas', true, true);
   } else if (b.e === 'compartir') sumar('compartidos', true, true);
   else if (b.e === 'tienda') sumar('tienda_clics', true, true);
+  // Tu aldea: embudo del juego (abre, campamento, primera parcela, primer animal, semana terminada, descanso)
+  else if (b.e === 'aldea') { if (!['abre', 'campamento', 'parcela', 'animal', 'semana', 'descanso'].includes(b.paso)) return null; sumar('aldea_' + b.paso, true, true); }
   // Aprende por personajes: cuántos empiezan y terminan la lección de cada personaje (ids cortos y controlados)
   else if (b.e === 'personaje') { if (typeof b.id !== 'string' || !/^[a-z0-9-]{1,24}$/.test(b.id)) return null; sumar((b.fin === true ? 'personaje_fin:' : 'personaje_inicio:') + b.id, true, true); }
   // De dónde llega la gente: ?ref=yt-simeon, ig-…, tt-… (lista corta y controlada para no llenar la tabla)

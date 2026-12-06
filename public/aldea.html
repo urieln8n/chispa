@@ -73,6 +73,9 @@ let E, A, MSG = '', TIENDA = false;
 function leer() { E = {}; try { E = JSON.parse(localStorage.getItem(CLAVE_E) || '{}') || {}; } catch {} A = E.aldea && E.aldea.v === 2 ? E.aldea : NUEVA(); E.aldea = A; }
 function guardar() { let X = {}; try { X = JSON.parse(localStorage.getItem(CLAVE_E) || '{}') || {}; } catch {} X.aldea = A; X.talentos = E.talentos || 0; try { localStorage.setItem(CLAVE_E, JSON.stringify(X)); } catch {} E = X; }
 const tal = () => E.talentos || 0;
+// Métricas anónimas (mismo contador que el resto de Lumbrera): solo el paso, sin datos de la persona
+function medir(paso) { try { const c = JSON.stringify({ lote: [{ e: 'aldea', paso }] }); if (!(navigator.sendBeacon && navigator.sendBeacon('/api/m', new Blob([c], { type: 'application/json' })))) fetch('/api/m', { method: 'POST', headers: { 'content-type': 'application/json' }, body: c, keepalive: true }).catch(() => {}); } catch {} }
+function medirUna(paso) { A.m = A.m || {}; if (A.m[paso]) return; A.m[paso] = 1; medir(paso); }
 const animales = () => A.g + A.va + A.c;
 const costeComida = () => A.g + 2 * A.va + 2 * A.c;
 const listas = () => A.par.filter(x => x >= 3).length;
@@ -87,7 +90,7 @@ const ref = (t, q) => `<a href="https://www.biblegateway.com/passage/?search=${e
 function pagar(n) { leer(); if (tal() < n) { MSG = `Te faltan ${n - tal()} talentos. <a href="aprender">Juega una lección</a> y vuelve con ellos.`; return false; } E.talentos = tal() - n; return true; }
 
 // ---------- Acciones ----------
-function acampar() { A.camp = true; A.regalo = hoyISO(); MSG = 'Ya tienes un sitio donde empezar. Ahora ara tu primera parcela.'; guardar(); pinta(); }
+function acampar() { medirUna('campamento'); A.camp = true; A.regalo = hoyISO(); MSG = 'Ya tienes un sitio donde empezar. Ahora ara tu primera parcela.'; guardar(); pinta(); }
 function sembrar() { if (!A.par.length) return di('Primero ara una parcela en «Construir».'); const k = A.par.indexOf(0); if (k < 0) return di('No quedan parcelas libres. Espera a cosechar o ara otra.'); if (!pagar(PRECIO.semilla)) return pinta(); A.par[k] = 1; A.w.semb++; MSG = 'Sembrado. El trigo tarda 3 días: lo que siembras es lo que recoges.'; guardar(); pinta(); }
 function alimentar() { if (A.comido) return di('Hoy ya han comido.'); const c = costeComida(); if (A.grano < c) return di(`Necesitas ${c} de grano y tienes ${A.grano}. Siembra y cosecha para darles de comer.`); A.grano -= c; A.comido = true; A.w.alim++; MSG = 'Tus animales han comido. Mañana te darán huevos y leche.'; guardar(); pinta(); }
 function cosechar() { const n = listas(); if (!n) return di('Todavía no hay trigo maduro.'); const por = 4 + (A.tierra ? 1 : 0) + Math.min(A.c, 2) + bonoRacha(), antes = A.grano; A.par = A.par.map(x => x >= 3 ? 0 : x); A.grano = Math.min(tope(), A.grano + n * por); const gan = A.grano - antes; A.cosechado += gan; A.w.cos += gan; MSG = `Has cosechado ${gan} de grano${A.tierra ? ' (la tierra descansada da más)' : ''}${bonoRacha() ? `, con +${bonoRacha()} por parcela gracias a tu racha` : ''}.${gan < n * por ? ' No cabe más: construye un granero para guardar para los años malos.' : ''}`; guardar(); pinta(); }
@@ -100,16 +103,16 @@ const OBRAS = {
   gallina: { t: 'Gallina', ok: () => A.g < 6, pide: 'corral', haz: () => A.g++, msg: 'Una gallina nueva: dará un huevo cada día que coma.' },
   vaca: { t: 'Vaca', ok: () => A.va < 3, pide: 'corral', haz: () => A.va++, msg: 'Una vaca nueva: dará leche cada día que coma.' },
   caballo: { t: 'Caballo', ok: () => A.c < 2, pide: 'corral', haz: () => A.c++, msg: 'Un caballo nuevo: ayuda a arar y cada cosecha rinde más.' } };
-function comprar(q) { const o = OBRAS[q]; if (o.pide && !A[o.pide]) return di('Primero necesitas un corral.'); if (!o.ok()) return di(o.no || 'En este terreno no caben más.'); if (!pagar(PRECIO[q])) return pinta(); o.haz(); MSG = o.msg; TIENDA = false; guardar(); pinta(); }
+function comprar(q) { const o = OBRAS[q]; if (o.pide && !A[o.pide]) return di('Primero necesitas un corral.'); if (!o.ok()) return di(o.no || 'En este terreno no caben más.'); if (!pagar(PRECIO[q])) return pinta(); o.haz(); if (q === 'parcela') medirUna('parcela'); if (o.pide) medirUna('animal'); MSG = o.msg; TIENDA = false; guardar(); pinta(); }
 function finDia() {
   if (A.comido) { A.huevos += A.g; A.leche += A.va; MSG = `Nuevo día.${A.g || A.va ? ` Recoges ${A.g} huevos${A.va ? ` y ${A.va} de leche` : ''}.` : ''}`; }
   else MSG = animales() ? 'Nuevo día. Ayer tus animales no comieron y hoy no dan nada.' : 'Nuevo día.';
   A.par = A.par.map(x => x > 0 ? Math.min(x + 1, 3) : 0); A.comido = false; A.dia++;
   if (A.dia === 7) MSG = ''; guardar(); pinta();
 }
-function descansar() { A.w.desc = true; A.descansos++; A.dia = 8; guardar(); pinta(); }
+function descansar() { medir('descanso'); A.w.desc = true; A.descansos++; A.dia = 8; guardar(); pinta(); }
 function trabajar7() { A.trabaja7 = true; MSG = 'Hoy trabajas. La tierra y los animales no descansan: la semana que viene rendirán menos.'; guardar(); pinta(); }
-function nuevaSemana() { A.tierra = A.w.desc ? 1 : 0; A.sem++; A.dia = 1; A.trabaja7 = false; A.comido = false; A.w = { alim: 0, semb: 0, cos: 0, dado: 0, desc: false }; MSG = A.tierra ? 'Semana nueva. La tierra descansó: cada parcela dará más.' : 'Semana nueva.'; guardar(); pinta(); }
+function nuevaSemana() { medir('semana'); A.tierra = A.w.desc ? 1 : 0; A.sem++; A.dia = 1; A.trabaja7 = false; A.comido = false; A.w = { alim: 0, semb: 0, cos: 0, dado: 0, desc: false }; MSG = A.tierra ? 'Semana nueva. La tierra descansó: cada parcela dará más.' : 'Semana nueva.'; guardar(); pinta(); }
 function di(t) { MSG = t; pinta(); }
 function hitos() { return [['Levantar el campamento', A.camp], ['Arar 3 parcelas', A.par.length >= 3], ['Construir una casa', A.casa], ['Levantar el corral', A.corral], ['Tener 3 gallinas', A.g >= 3], ['Tener una vaca', A.va >= 1], ['Construir el granero', A.granero], ['Compartir 12 alimentos', A.dado >= 12], ['Descansar 2 semanas', A.descansos >= 2]]; }
 const etapa = n => n === 0 ? 'Terreno vacío' : n < 3 ? 'Campamento' : n < 6 ? 'Granja' : n < 9 ? 'Aldea' : 'Aldea completa';
@@ -229,7 +232,7 @@ function resumen() {
 }
 const ACC = { acampar, sembrar, alimentar, cosechar, compartir, finDia, descansar, trabajar7, nuevaSemana, tienda: () => { TIENDA = !TIENDA; pinta(); } };
 APP.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.c) { leer(); comprar(b.dataset.c); } else if (ACC[b.dataset.a]) { if (b.dataset.a !== 'tienda') leer(); ACC[b.dataset.a](); } });
-addEventListener('pageshow', () => { leer(); regaloDiario(); pinta(); });
+addEventListener('pageshow', () => { leer(); if (A.visto !== hoyISO()) { A.visto = hoyISO(); medir('abre'); guardar(); } regaloDiario(); pinta(); });
 </script>
 </body>
 </html>
