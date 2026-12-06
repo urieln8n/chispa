@@ -97,9 +97,9 @@ function pagar(n) { leer(); if (tal() < n) { MSG = `Te faltan ${n - tal()} talen
 
 // ---------- Acciones ----------
 function acampar() { medirUna('campamento'); A.camp = true; A.z = 'casa'; A.regalo = hoyISO(); MSG = 'Ya tienes un sitio donde empezar. Ahora ara tu primera parcela.'; guardar(); pinta(); }
-function sembrar() { if (!A.par.length) return di('Primero ara una parcela en «Construir».'); const k = A.par.indexOf(0); if (k < 0) return di('No quedan parcelas libres. Espera a cosechar o ara otra.'); if (!pagar(PRECIO.semilla)) return pinta(); A.par[k] = 1; A.w.semb++; MSG = 'Sembrado. El trigo tarda 3 días: lo que siembras es lo que recoges.'; guardar(); pinta(); }
+function sembrar() { if (!A.par.length) return di('Primero ara una parcela en «Construir».'); const k = A.par.indexOf(0); if (k < 0) return di('No quedan parcelas libres. Espera a cosechar o ara otra.'); if (!pagar(PRECIO.semilla)) return pinta(); A.par[k] = 1; A.w.semb++; MSG = 'Sembrado. El maíz tarda 3 días: lo que siembras es lo que recoges.'; guardar(); pinta(); }
 function alimentar() { if (!animales()) return di('Todavía no tienes animales. Construye un gallinero y trae una gallina.'); if (A.comido) return di('Hoy ya han comido.'); const c = costeComida(); if (A.grano < c) return di(`Necesitas ${c} de grano y tienes ${A.grano}. Siembra y cosecha para darles de comer.`); A.grano -= c; A.comido = true; A.w.alim++; MSG = 'Tus animales han comido. Mañana te darán huevos y leche.'; guardar(); pinta(); }
-function cosechar() { const n = listas(); if (!n) return di('Todavía no hay trigo maduro.'); const por = 4 + (A.tierra ? 1 : 0) + Math.min(A.c, 2) + bonoRacha(), antes = A.grano; A.par = A.par.map(x => x >= 3 ? 0 : x); A.grano = Math.min(tope(), A.grano + n * por); const gan = A.grano - antes; A.cosechado += gan; A.w.cos += gan; MSG = `Has cosechado ${gan} de grano${A.tierra ? ' (la tierra descansada da más)' : ''}${bonoRacha() ? `, con +${bonoRacha()} por parcela gracias a tu racha` : ''}.${gan < n * por ? ' No cabe más: construye un granero para guardar para los años malos.' : ''}`; guardar(); pinta(); }
+function cosechar() { const n = listas(); if (!n) return di('Todavía no hay maíz maduro.'); const por = 4 + (A.tierra ? 1 : 0) + Math.min(A.c, 2) + bonoRacha(), antes = A.grano; A.par = A.par.map(x => x >= 3 ? 0 : x); A.grano = Math.min(tope(), A.grano + n * por); const gan = A.grano - antes; A.cosechado += gan; A.w.cos += gan; MSG = `Has cosechado ${gan} de grano${A.tierra ? ' (la tierra descansada da más)' : ''}${bonoRacha() ? `, con +${bonoRacha()} por parcela gracias a tu racha` : ''}.${gan < n * por ? ' No cabe más: construye un granero para guardar para los años malos.' : ''}`; guardar(); pinta(); }
 function compartir() { let n = A.huevos + A.leche; const g = A.grano >= costeComida() + 2 ? 2 : 0; n += g; if (!n) return di('Ahora no tienes de sobra para compartir. Vuelve cuando tengas huevos, leche o grano.'); const v0 = vecinos(); A.huevos = 0; A.leche = 0; A.grano -= g; A.dado += n; A.w.dado += n; MSG = `Has compartido ${n} alimentos.${vecinos() > v0 ? ' Una familia nueva se ha quedado a vivir en tu aldea.' : ''}`; guardar(); pinta(); }
 const OBRAS = {
   parcela: { t: 'Parcela', ok: () => A.par.length < 6, no: 'Ya has arado las 6 parcelas de este terreno.', haz: () => A.par.push(0), msg: 'Parcela arada. Siémbrala.' },
@@ -155,6 +155,8 @@ function cazar() { di('La caza llegará pronto.'); }
 const W = 19, H = 10.5, OX = 195, OY = 92, N = 10, D = 44;
 const P = (i, j, z = 0) => [+(OX + (i - j) * W).toFixed(1), +(OY + (i + j) * H - z).toFixed(1)];
 const poly = (l, f) => `<polygon points="${l.map(p => p.join(',')).join(' ')}" fill="${f}"/>`;
+// Arte del campo y las vallas: «Isometric Miniature Farm» de Kenney (kenney.nl), licencia CC0
+const arte = (n, i, j) => { const [x, y] = P(i, j); return `<image href="/aldea-arte/${n}.png" x="${x - W}" y="${(y - 61.2).toFixed(1)}" width="${2 * W}" height="84" preserveAspectRatio="none"/>`; };
 function escena() {
   const o = [], objs = [];
   const en = (i, j, a, b, c, d) => i >= a && i <= b && j >= c && j <= d;
@@ -164,8 +166,7 @@ function escena() {
     if (en(i, j, 0, 3, 6, 9)) { f = ['#3F9FD0', '#4BAAD9'][a]; if (!a) extra = `<path d="M${cx - 7} ${cy}h8M${cx + 1} ${cy + 3}h6" stroke="#fff" stroke-width="1.2" opacity=".6" stroke-linecap="round"/>`; }
     else if (en(i, j, 6, 9, 7, 9) && (j - 7) * 2 + (i >= 8 ? 1 : 0) < A.par.length) {
       const e = A.par[(j - 7) * 2 + (i >= 8 ? 1 : 0)];
-      if (e >= 3) { f = ['#E5BC42', '#DCAE33'][a]; extra = `<path d="M${cx - 6} ${cy + 2}v-7M${cx} ${cy + 4}v-8M${cx + 6} ${cy + 2}v-7" stroke="#F8E08A" stroke-width="2" stroke-linecap="round"/>`; }
-      else { f = ['#8A5A3C', '#7F5236'][a]; if (e) extra = `<path d="M${cx - 6} ${cy + 2}v-${e * 2}M${cx} ${cy + 4}v-${e * 2 + 1}M${cx + 6} ${cy + 2}v-${e * 2}" stroke="#7FD45C" stroke-width="2" stroke-linecap="round"/>`; }
+      o.push(arte('tierra', i, j)); if (e) objs.push([i + j + .5, arte('maiz' + Math.min(e, 3), i, j)]); continue;
     }
     else if ((A.gallinero && en(i, j, 4, 5, 3, 5)) || (A.establo && en(i, j, 6, 7, 3, 5)) || (A.cuadra && en(i, j, 8, 9, 3, 5))) f = ['#A3D97C', '#98D170'][a];
     else if (A.casa && ((i === 4 && j >= 6 && j <= 9) || (j === 6 && i >= 5 && i <= 9) || (j === 2 && i >= 0 && i <= 6) || (i === 2 && j >= 3 && j <= 5) || (i === 3 && j === 5))) f = ['#E6CA95', '#DFC088'][a];
@@ -203,11 +204,10 @@ function escena() {
   if (A.granero) caja(4.7, .1, 1.8, 28, '#C8452F', '#A33523', ['#5A4FB0', '#463C92', '#7468CC'], 18);
   [[8, 0, 1.1], [9, 1, 1], [7, 0, .9], [9, 0, .85], [8, 2, 1], [7.2, 1.3, .8], [2.2, 3.6, .8], [10.6, 2.2, .9], [-2, 3, 1], [-3.2, 5.5, .9], [3, -2.5, 1], [10.5, 6, 1], [5.5, 10.6, .9], [-1.2, 9, .8]].forEach(t => arbol(...t));
   const CORR = [['gallinero', 4], ['establo', 6], ['cuadra', 8]].filter(c => A[c[0]]);
-  CORR.forEach(([, i]) => { valla([i, 3], [i + 2, 3], i + 2.9); valla([i, 3], [i, 6], i + 2.95); });
+  CORR.forEach(([, i]) => { for (let k = 0; k < 2; k++) { objs.push([i + k + 2.9, arte('valla-s', i + k, 3)], [i + k + 6.5, arte('valla-n', i + k, 5)]); } for (let j = 3; j < 6; j++) { objs.push([i + j - .1, arte('valla-e', i, j)], [i + 1 + j + 1.5, arte('valla-w', i + 1, j)]); } });
   const G = [[4.6, 3.8, '#fff'], [5.4, 4.5, '#fff'], [4.5, 5.2, '#F6DDA8'], [5.4, 5.6, '#fff'], [5.4, 3.6, '#F6DDA8'], [4.5, 4.5, '#fff']], V = [[6.7, 3.9], [7.3, 5.1], [6.6, 5.4]], C = [[8.7, 3.9, '#8B5A33'], [9.1, 5.3, '#D3A66E']];
   let n = 0;
   G.slice(0, A.g).forEach(a => bicho(a[0], a[1], 'g', a[2], n++)); V.slice(0, A.va).forEach(a => bicho(a[0], a[1], 'v', '', n++)); C.slice(0, A.c).forEach(a => bicho(a[0], a[1], 'c', a[2], n++));
-  CORR.forEach(([, i]) => { valla([i + 2, 3], [i + 2, 6], i + 8.05); valla([i, 6], [i + 2, 6], i + 8.1); });
   objs.sort((a, b) => a[0] - b[0]).forEach(x => o.push(x[1]));
   const nubes = '<g class="nube" fill="#fff"><ellipse cx="66" cy="44" rx="34" ry="11" opacity=".85"/><ellipse cx="88" cy="36" rx="22" ry="11" opacity=".85"/><ellipse cx="318" cy="66" rx="30" ry="9" opacity=".6"/><ellipse cx="336" cy="59" rx="18" ry="9" opacity=".6"/></g>';
   const flecha = (z, si) => { if (!si) return ''; const [x, y] = P(...ZONAS[z].p); return `<g transform="translate(${x} ${y - 34})"><path class="aqui" d="M-8-8h16l-8 11z" fill="#F2C46B" stroke="#1B1640" stroke-width="1.5"/></g>`; };
@@ -261,7 +261,7 @@ function pinta() {
   APP.className = 'al';
   const d7 = A.dia === 7 && !A.trabaja7, c = costeComida(), n = listas(), hs = hitos(), hechos = hs.filter(x => x[1]).length;
   const dias = Array.from({ length: 7 }, (_, k) => `<i class="${k + 1 < A.dia ? 'h' : k + 1 === A.dia ? 'a' : k === 6 ? 'd' : ''}"></i>`).join('');
-  const tarea = MSG || (d7 ? 'Es el séptimo día. Has trabajado seis: hoy toca descansar, tú, tus animales y tu tierra.' : !A.camp ? 'Este terreno es tuyo y está vacío. Todo lo que veas aquí lo habrás levantado tú, poco a poco.' : !A.par.length ? 'Toca el campo y tu muñeco irá hasta allí para arar la primera parcela.' : !A.comido && animales() ? 'Tus animales tienen hambre. Toca su corral para ir a darles de comer.' : n ? 'El trigo está maduro. Toca el campo para ir a cosecharlo.' : A.par.includes(0) ? 'Tienes una parcela libre. Toca el campo para sembrarla.' : 'Toca cualquier sitio del terreno y tu muñeco irá hasta allí.');
+  const tarea = MSG || (d7 ? 'Es el séptimo día. Has trabajado seis: hoy toca descansar, tú, tus animales y tu tierra.' : !A.camp ? 'Este terreno es tuyo y está vacío. Todo lo que veas aquí lo habrás levantado tú, poco a poco.' : !A.par.length ? 'Toca el campo y tu muñeco irá hasta allí para arar la primera parcela.' : !A.comido && animales() ? 'Tus animales tienen hambre. Toca su corral para ir a darles de comer.' : n ? 'El maíz está maduro. Toca el campo para ir a cosecharlo.' : A.par.includes(0) ? 'Tienes una parcela libre. Toca el campo para sembrarla.' : 'Toca cualquier sitio del terreno y tu muñeco irá hasta allí.');
   APP.innerHTML = `<header class="cab">
     <div class="fila"><a class="volver" href="aprender">‹ Lumbrera</a><span class="cuando">Semana ${A.sem} · Día ${A.dia}</span></div>
     <h1>Tu aldea</h1>
