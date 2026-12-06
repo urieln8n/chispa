@@ -35,6 +35,24 @@
   .fin-btns{display:grid;gap:.5rem;width:100%}
   .tbar{height:8px;background:var(--noche3);margin:0 10px;border-radius:99px;overflow:hidden}
   .tbar i{display:block;height:100%;background:var(--ambar);width:100%;transition:width linear}
+  .voy{display:flex;align-items:center;gap:.8rem;background:rgba(0,0,0,.28);border-radius:20px;padding:.7rem 1rem;max-width:380px;width:100%;text-align:left}
+  .voy-n{font-family:var(--tit);font-weight:800;font-size:2.8rem;line-height:1;display:grid;justify-items:center;min-width:4.2rem}.voy-n small{font-size:.8rem;font-weight:700;opacity:.9;font-family:inherit}
+  .voy-t{display:grid;gap:.2rem;font-size:.98rem}.voy-t>b{font-size:1.2rem;line-height:1.15}
+  .mov{font-weight:800;font-size:.9rem;border-radius:99px;padding:.1em .7em;justify-self:start}.mov.sube{background:#16a34a}.mov.baja{background:#b91c1c}
+  .recta{animation:late 1s ease-in-out infinite}@keyframes late{50%{transform:scale(1.06)}}
+  .podio-m{display:flex;align-items:flex-end;justify-content:center;gap:.5rem;width:100%;height:46vh;min-height:270px;max-height:400px}
+  .esc{flex:1;max-width:33%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.2rem;height:100%;animation:sube .7s both}
+  .esc .e-nom{font-weight:800;font-size:1.05rem;text-align:center;word-break:break-word;line-height:1.1;display:grid;justify-items:center}.esc .e-pts{font-weight:800;font-size:.9rem;opacity:.9}
+  .esc .e-blq{width:100%;border-radius:14px 14px 0 0;display:flex;justify-content:center;padding-top:.5rem;font-family:var(--tit);font-size:2.6rem;font-weight:800;color:var(--noche)}
+  .e1 .e-blq{height:58%;background:var(--ambar)}.e2 .e-blq{height:42%;background:#cfd8e3}.e3 .e-blq{height:30%;background:#d9905a}
+  .e1 .e-nom{font-size:1.35rem}.e3{animation-delay:.5s}.e2{animation-delay:1.8s}.e1{animation-delay:3.2s}
+  .esc.yo .e-nom{color:var(--ambar)}.esc.yo .e-blq{outline:4px solid #fff;outline-offset:-4px}
+  .corona{font-size:2.2rem;animation:late 1.2s ease-in-out infinite}
+  .mi-final{animation:pop .6s 4s both;display:grid;justify-items:center;gap:.2rem}
+  .quieto .esc,.mi-final.quieto{animation:none}
+  .confeti{position:fixed;top:-20px;width:10px;height:16px;z-index:60;pointer-events:none;animation:caer linear forwards}
+  @keyframes caer{to{transform:translateY(110vh) rotate(720deg)}}
+  @media (prefers-reduced-motion: reduce){.esc,.mi-final,.recta,.corona{animation:none}}
 </style>
 </head>
 <body>
@@ -193,28 +211,58 @@ function mostrarPregunta(p) {
 function enviado() {
   area(`<div class="pop"><div class="grande">⏳</div><h2>¡Respuesta enviada!</h2><p>¿Habrás sido el más rápido?</p></div>`);
 }
+let PUESTO_ANT = 0;
 function mostrarResultado(r) {
   $('#mis-pts').textContent = r.puntos;
   const cls = !r.respondio ? 'res-nada' : r.acierto ? 'res-ok' : 'res-mal';
   const tit = !r.respondio ? 'Se acabó el tiempo' : r.acierto ? (MARCA.id === 'fe' ? '¡Correcto!' : '¡Chispazo!') : '¡Casi!';
   const ico = !r.respondio ? '⌛' : r.acierto ? '✔' : '✖';
   const racha = r.racha >= 2 ? `<p class="burbuja">🔥 Racha de ${r.racha}</p>` : '';
-  const delante = r.puesto === 1 ? '<p>¡Vas primero! 👑</p>' : r.delante ? `<p>A ${r.delante.diferencia} puntos de <b>${esc(r.delante.apodo)}</b></p>` : '';
+  const T = r.total || 0, pts = n => `<b>${n}</b> ${n === 1 ? 'punto' : 'puntos'}`;
+  // Cómo vas: puesto, si subes o bajas y a cuánto estás del primero o del podio
+  const mov = PUESTO_ANT && PUESTO_ANT !== r.puesto ? (r.puesto < PUESTO_ANT ? `<span class="mov sube">⬆ Subes ${PUESTO_ANT - r.puesto}</span>` : `<span class="mov baja">⬇ Bajas ${r.puesto - PUESTO_ANT}</span>`) : '';
+  PUESTO_ANT = r.puesto;
+  let lema, extra = '';
+  if (T <= 1) { lema = '¡A por todas!'; }
+  else if (r.puesto === 1) { lema = '👑 ¡Vas primero!'; extra = r.detras ? (r.detras.diferencia > 0 ? `Le sacas ${pts(r.detras.diferencia)} a <b>${esc(r.detras.apodo)}</b>. ¡No aflojes!` : `¡Empate con <b>${esc(r.detras.apodo)}</b>! Gana el más rápido.`) : ''; }
+  else if (r.puesto <= 3) { lema = `${['', '🥈', '🥉'][r.puesto - 1]} ¡Vas en el podio!`; extra = r.primero ? `Estás a ${pts(r.primero.diferencia)} del primero, <b>${esc(r.primero.apodo)}</b>.` : ''; }
+  else if (r.puesto === T) { lema = '💪 Vas último… ¡toca remontar!'; extra = `El podio está a ${pts(r.aPodio)}.`; }
+  else { lema = r.aPodio <= 1000 ? '🔥 ¡El podio está cerca!' : '¡Sigue, que se puede!'; extra = `A ${pts(r.aPodio)} del podio${r.delante ? ` y a ${pts(r.delante.diferencia)} de <b>${esc(r.delante.apodo)}</b>` : ''}.`; }
+  const recta = r.faltan === 1 ? '<p class="burbuja recta">⚡ ¡Última pregunta! Todo puede cambiar</p>' : r.faltan === 0 ? '<p class="burbuja recta">🥁 Ahora… ¡el podio!</p>' : r.faltan <= 3 ? `<p class="burbuja recta">Quedan ${r.faltan} preguntas</p>` : '';
   area(`<div class="pop" style="display:flex;flex-direction:column;align-items:center;gap:.6rem"><div class="grande">${ico}</div><h2>${tit}</h2>
-    ${r.acierto ? `<p class="burbuja">+${r.ganados}</p>` : r.correcta ? `<div class="correcta-era"><small>La respuesta correcta era</small><b>✔ ${esc(r.correcta)}</b></div>` : ''}${racha}<p>Vas <b>${r.puesto}.º</b></p>${delante}
+    ${r.acierto ? `<p class="burbuja">+${r.ganados}</p>` : r.correcta ? `<div class="correcta-era"><small>La respuesta correcta era</small><b>✔ ${esc(r.correcta)}</b></div>` : ''}${racha}
+    <div class="voy"><div class="voy-n">${r.puesto}.º<small>${T > 1 ? 'de ' + T : ''}</small></div><div class="voy-t"><b>${lema}</b>${mov}${extra ? `<span>${extra}</span>` : ''}</div></div>${recta}
     ${r.reflexion ? `<div class="reflexion" style="max-width:360px;margin-top:.4rem">${r.reflexion.cita ? `<div class="cita">${citaRV(r.reflexion.cita)}</div>` : ''}<p style="font-size:1rem">${esc(r.reflexion.texto)}</p></div>` : ''}</div>`, cls);
   document.body.style.background = ''; if (navigator.vibrate) navigator.vibrate(r.acierto ? [40, 40, 40] : 200);
 }
+function confeti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cols = ['#FF5A5F', '#2EC4B6', '#8B5CF6', '#FFB020', '#fff'];
+  for (let i = 0; i < 90; i++) {
+    const d = document.createElement('div'); d.className = 'confeti';
+    d.style.left = Math.random() * 100 + 'vw'; d.style.background = cols[i % 5];
+    d.style.animationDuration = 2.5 + Math.random() * 2.5 + 's'; d.style.animationDelay = Math.random() * 1.5 + 's';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 7000);
+  }
+}
+let FINAL_VISTO = false;
 function mostrarFinal(f) {
   $('#mis-pts').textContent = f.puntos;
   const med = ['🥇', '🥈', '🥉'][f.puesto - 1] || '⭐';
-  area(`<div class="pop" style="display:flex;flex-direction:column;align-items:center;gap:.7rem;max-width:420px"><div class="grande">${med}</div><h2>Has quedado ${f.puesto}.º de ${f.total}</h2><p class="burbuja" style="display:inline-block">${f.puntos} puntos</p>
-    ${(f.podio || []).length ? `<h3 style="margin:.4rem 0 0">🏆 Podio</h3><div class="mini-podio">${f.podio.map((j, i) => `<div class="${yo && j.apodo === yo.apodo ? 'yo' : ''}"><span>${['🥇', '🥈', '🥉'][i]} ${esc(j.apodo)}</span><span>${j.puntos}</span></div>`).join('')}</div>` : ''}
+  const tit = f.puesto === 1 ? '¡Has ganado!' : f.puesto === 2 ? '¡Segundo puesto!' : f.puesto === 3 ? '¡Tercer puesto!' : `Has quedado ${f.puesto}.º de ${f.total}`;
+  const [a, b, c] = f.podio || [];
+  const esc2 = (j, cls, n) => j ? `<div class="esc ${cls}${yo && j.apodo === yo.apodo ? ' yo' : ''}"><div class="e-nom">${n === 1 ? '<span class="corona">👑</span>' : ''}${esc(j.apodo)}</div><div class="e-pts">${j.puntos}</div><div class="e-blq">${n}</div></div>` : '';
+  const quieto = FINAL_VISTO ? ' quieto' : ''; // al reconectar no se repite la animación
+  area(`<div style="display:flex;flex-direction:column;align-items:center;gap:.7rem;max-width:440px;width:100%">
+    ${(f.podio || []).length ? `<h2 style="margin:0">🏆 Podio</h2><div class="podio-m${quieto}">${esc2(b, 'e2', 2)}${esc2(a, 'e1', 1)}${esc2(c, 'e3', 3)}</div>` : ''}
+    <div class="mi-final${quieto}"><div class="grande">${med}</div><h2 style="margin:0">${tit}</h2>${f.puesto <= 3 ? `<p style="margin:0">de ${f.total} ${f.total === 1 ? 'jugador' : 'jugadores'}</p>` : ''}<p class="burbuja" style="display:inline-block;margin:.3rem 0 0">${f.puntos} puntos</p></div>
     <div class="fin-btns"><a class="btn" href="${crear()}">🔁 Crear otra partida</a><a class="btn sec" href="./">← Volver a ${esc(MARCA.nombre)}</a></div>
     ${barraCompartir(`${med} He quedado ${f.puesto}.º de ${f.total} con ${f.puntos} puntos en «${$('#titulo-partida').textContent}» (${MARCA.nombre}). ¿Te atreves?`, new URL(BASE, location.href).href, 'Compartir mi resultado')}
     ${f.cierre ? `<div class="reflexion"><div class="cita">${esc(f.cierre.titulo || 'Para terminar')}</div><p style="font-size:1rem">${esc(f.cierre.texto)}</p>${f.cierre.cita ? `<p style="color:var(--ambar);font-weight:800;font-size:.95rem">${esc(f.cierre.cita)}</p>` : ''}</div>
       ${f.cierre.contacto ? `<div style="display:grid;gap:.5rem;width:100%"><button class="btn" id="b-saber">Quiero saber más</button><button class="btn sec" id="b-orar">Pedir oración</button></div><div id="form-contacto" style="width:100%"></div>` : ''}` : '<p>¡Gracias por jugar!</p>'}</div>`);
+  $('#area').style.justifyContent = 'flex-start';
   if (f.cierre && f.cierre.contacto) { $('#b-saber').onclick = () => formulario('saber-mas'); $('#b-orar').onclick = () => formulario('oracion'); }
+  if (!FINAL_VISTO) { FINAL_VISTO = true; if (f.puesto <= 3) { setTimeout(confeti, 3600); if (navigator.vibrate) setTimeout(() => navigator.vibrate([80, 60, 80, 60, 200]), 3600); } }
 }
 function formulario(tipo) {
   const saber = tipo === 'saber-mas';

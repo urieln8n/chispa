@@ -147,7 +147,9 @@ export class Juego extends DurableObject {
   pregunta() { return this.g.quiz.preguntas[this.g.indice]; }
   estadoHost() {
     const g = this.g;
-    return { pin: g.pin, titulo: g.quiz.titulo, estado: g.estado, indice: g.indice, total: g.quiz.preguntas.length, jugadores: this.publicos(), informe: g.informe };
+    return { pin: g.pin, titulo: g.quiz.titulo, estado: g.estado, indice: g.indice, total: g.quiz.preguntas.length, jugadores: this.publicos(), informe: g.informe,
+      // Si se recarga la pantalla con la partida terminada, se vuelve a ver el podio
+      final: g.estado === 'podio' ? { podio: this.ranking().slice(0, 3).map(p => ({ apodo: p.apodo, puntos: p.puntos })), total: g.jugadores.size, cierre: g.quiz.cierre || null } : null };
   }
 
   siguiente() {
@@ -199,7 +201,10 @@ export class Juego extends DurableObject {
     const delante = i > 0 ? rk[i - 1] : null, u = p.ultimo || { ganados: 0, acierto: false, respondio: false };
     const q = this.pregunta() || {};
     return { acierto: u.acierto, respondio: u.respondio, ganados: u.ganados, puntos: p.puntos, puesto: i + 1, racha: p.racha,
-      correcta: String((q.opciones || [])[q.correcta] ?? ''),
+      correcta: String((q.opciones || [])[q.correcta] ?? ''), total: rk.length, faltan: Math.max(0, this.g.quiz.preguntas.length - this.g.indice - 1),
+      primero: i > 0 ? { apodo: rk[0].apodo, diferencia: rk[0].puntos - p.puntos } : null,
+      detras: rk[i + 1] ? { apodo: rk[i + 1].apodo, diferencia: p.puntos - rk[i + 1].puntos } : null,
+      aPodio: i > 2 ? rk[2].puntos - p.puntos : 0,
       delante: delante ? { apodo: delante.apodo, diferencia: delante.puntos - p.puntos } : null };
   }
 

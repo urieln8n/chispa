@@ -40,10 +40,15 @@
   .podio{display:flex;align-items:flex-end;justify-content:center;gap:1.2rem;flex:1}
   .escalon{width:min(26vw,240px);display:flex;flex-direction:column;align-items:center;gap:.5rem;animation:sube .8s both}
   .escalon .bloque{width:100%;border-radius:16px 16px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:1rem;font-family:var(--tit);font-size:3.5rem;font-weight:800;color:var(--noche)}
-  .escalon .nom{font-weight:800;font-size:1.6rem;text-align:center;word-break:break-word}
+  .escalon .nom{font-weight:800;font-size:clamp(1.5rem,3vw,2.6rem);text-align:center;word-break:break-word;line-height:1.1}
+  .p1 .nom{font-size:clamp(2rem,4.6vw,4rem);color:var(--ambar)}.p1{width:min(32vw,340px)}
+  .corona{display:block;font-size:clamp(2.6rem,5vw,4.5rem);animation:late 1.2s ease-in-out infinite}@keyframes late{50%{transform:scale(1.12)}}
+  .tit-podio{text-align:center;font-size:clamp(2.2rem,5vw,4rem);margin:.2rem 0}.suspense{text-align:center;font-weight:800;font-size:clamp(1.2rem,2.4vw,2rem);margin:0;animation:late 1s ease-in-out infinite}
+  .escalon .bloque{font-size:clamp(3.5rem,7vw,6rem)}
+  @media (prefers-reduced-motion: reduce){.escalon,.corona,.suspense{animation:none}}
   .podio:has(+ .reflexion) .bloque{max-height:24vh}
   .p1 .bloque{height:42vh;background:var(--ambar)} .p2 .bloque{height:30vh;background:#cfd8e3} .p3 .bloque{height:22vh;background:#d9905a}
-  .p1{animation-delay:1.2s}.p2{animation-delay:.6s}.p3{animation-delay:0s}
+  .p1{animation-delay:5s}.p2{animation-delay:3s}.p3{animation-delay:1.2s}.quieto .escalon{animation:none}
   .control{display:flex;justify-content:flex-end;gap:.7rem}
   .auto{display:flex;align-items:center;gap:.4rem;background:var(--noche2);border:1px solid #2a4369;border-radius:99px;padding:.35em .9em;font-weight:800;cursor:pointer;font-size:.9rem}
   .auto input{accent-color:var(--ambar);width:1.1rem;height:1.1rem}
@@ -157,15 +162,23 @@ function ranking(d) {
     <div class="control" style="margin-top:auto"><button class="btn" id="b-sig">${ult ? 'Ver el podio 🏆' : 'Siguiente pregunta ▶'}</button></div>`;
   $('#b-sig').onclick = siguiente;
 }
-function podio(d) {
+function podio(d, quieto = false) {
   const [a, b, c] = d.podio;
-  const esc2 = (j, cls, n) => j ? `<div class="escalon ${cls}"><div class="nom">${esc(j.apodo)}</div><div class="pie" style="opacity:1;font-weight:800;font-size:1.2rem">${j.puntos} pts</div><div class="bloque">${n}</div></div>` : '';
-  ES.innerHTML = `<h1 style="text-align:center">🏆 Podio</h1>
-    <div class="podio">${esc2(b, 'p2', 2)}${esc2(a, 'p1', 1)}${esc2(c, 'p3', 3)}</div>
+  const esc2 = (j, cls, n) => j ? `<div class="escalon ${cls}"><div class="nom">${n === 1 ? '<span class="corona">👑</span>' : ''}${esc(j.apodo)}</div><div class="pie" style="opacity:1;font-weight:800;font-size:1.2rem">${j.puntos} pts</div><div class="bloque">${n}</div></div>` : '';
+  const tot = (d.podio || []).filter(Boolean).length, tFin = quieto ? 0 : tot >= 3 ? 5000 : tot === 2 ? 3000 : 1200;
+  ES.innerHTML = `<h1 class="tit-podio">🏆 Podio</h1><p class="suspense" id="suspense">${quieto ? '' : '🥁 Y en tercer lugar…'}</p>
+    <div class="podio${quieto ? ' quieto' : ''}">${esc2(b, 'p2', 2)}${esc2(a, 'p1', 1)}${esc2(c, 'p3', 3)}</div>
     ${d.cierre ? `<div class="reflexion" style="max-width:900px;margin:0 auto;width:100%;animation:sube .8s 2.2s both"><div class="cita">${esc(d.cierre.titulo || 'Para terminar')}</div><p style="font-size:1.35rem">${esc(d.cierre.texto)}</p>${d.cierre.cita ? `<p style="color:var(--ambar);font-weight:800">${esc(d.cierre.cita)}</p>` : ''}${d.cierre.contacto ? '<p class="pie" style="opacity:1">📱 En tu móvil tienes un botón para saber más o pedir oración.</p>' : ''}</div>` : ''}
     <div style="max-width:720px;margin:0 auto;width:100%">${barraCompartir(`🏆 Podio de «${S.titulo}» en ${MARCA.nombre}:\n${d.podio.filter(Boolean).map((j, i) => `${['🥇', '🥈', '🥉'][i]} ${j.apodo} · ${j.puntos} pts`).join('\n')}\n¿Jugamos otra?`, new URL(BASE, location.href).href, 'Compartir resultados')}</div>
     <div class="control" id="ctrl-final"><span class="pie" id="inf-txt" style="align-self:center">Preparando el informe…</span>${VOLVER === 'panel' ? '' : '<a class="btn" href="aprender#grupo">🔁 Crear otra partida</a>'}<a class="btn sec" href="${VOLVER}">${VOLVER === 'panel' ? 'Volver a mis cuestionarios' : 'Volver a la app'}</a></div>`;
-  setTimeout(confeti, 1500);
+  // Suspense: tercero, segundo… y el ganador
+  const sus = t => { const e = $('#suspense'); if (e) e.textContent = t; };
+  if (!quieto) {
+    if (tot >= 3) { setTimeout(() => sus('🥁 En segundo lugar…'), 2600); setTimeout(() => sus('🥁🥁 Y el ganador es…'), 4200); }
+    else if (tot === 2) { document.querySelectorAll('.p2').forEach(e => e.style.animationDelay = '1.2s'); document.querySelectorAll('.p1').forEach(e => e.style.animationDelay = '3s'); sus('🥁 En segundo lugar…'); setTimeout(() => sus('🥁🥁 Y el ganador es…'), 2200); }
+    else { document.querySelectorAll('.p1').forEach(e => e.style.animationDelay = '1.2s'); sus('🥁🥁 Y el ganador es…'); }
+    setTimeout(() => { sus(d.podio[0] ? `🎉 ¡Enhorabuena, ${d.podio[0].apodo}!` : ''); const e = $('#suspense'); if (e) e.style.animation = 'none'; confeti(); setTimeout(confeti, 2500); }, tFin + 600);
+  } else if (d.podio[0]) sus(`🎉 ¡Enhorabuena, ${d.podio[0].apodo}!`);
   if (S.informe) informe(S.informe);
 }
 function informe(inf) {
@@ -189,7 +202,7 @@ function restaurar(estado) {
   S = estado; jugadores = estado.jugadores; guardarSesion();
   $('#info').textContent = `PIN ${S.pin}`;
   if (S.estado === 'sala') sala();
-  else if (S.estado === 'podio') ES.innerHTML = `<div class="centro"><h2>Partida terminada</h2><a class="btn" href="${VOLVER}">Volver</a></div>`;
+  else if (S.estado === 'podio') { if (estado.final) podio(estado.final, true); else ES.innerHTML = `<div class="centro"><h2>Partida terminada</h2><a class="btn" href="${VOLVER}">Volver</a></div>`; }
   else ES.innerHTML = `<div class="centro"><h2>Partida recuperada</h2><button class="btn" id="b-c">Continuar ▶</button></div>`, $('#b-c').onclick = siguiente;
 }
 
