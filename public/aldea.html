@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tu aldea · Lumbrera</title>
+<meta name="description" content="Cuida tu aldea con los talentos que ganas aprendiendo la Biblia en Lumbrera: siembra, alimenta a tus animales, descansa el séptimo día y comparte.">
+<meta name="theme-color" content="#1B1640">
+<link rel="canonical" href="https://genesis.andresrendon.com/aldea">
+<link rel="icon" href="/app/icono-192.png">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  html,body{margin:0;min-height:100%}
+  body{font-family:Nunito,system-ui,sans-serif;color:#fff;background:#1B1640}
+  .al{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;
+    background:radial-gradient(circle at 80% 43%,rgba(255,246,220,.95) 0,rgba(255,246,220,.95) 3%,rgba(255,214,150,.5) 9%,rgba(255,214,150,0) 30%),linear-gradient(180deg,#1B1640 0%,#332B6E 19%,#8A5F93 36%,#E0896F 50%,#F4BE84 62%,#F8DDB0 72%,#F8DDB0 100%)}
+  .al.noche{background:linear-gradient(180deg,#1B1640 0%,#241E52 55%,#332B6E 100%)}
+  .cab{padding:14px 16px 10px;display:flex;flex-direction:column;gap:9px}
+  .cab .fila{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .cab a.volver{color:#E3E8FF;font-weight:800;font-size:.85rem;text-decoration:none;padding:6px 0}
+  h1{margin:0;font-family:Fraunces,Georgia,serif;font-weight:800;font-size:1.5rem;line-height:1.1}
+  .cuando{font-weight:800;font-size:.85rem;color:#F2C46B}
+  .dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .dias i{height:8px;border-radius:4px;background:rgba(255,255,255,.25)}
+  .dias i.h{background:#F2C46B}.dias i.a{background:#fff}.dias i.d{background:#8FD0FF}
+  .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .chip{background:rgba(27,22,64,.45);border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:6px 8px;display:flex;flex-direction:column}
+  .chip span{font-size:.7rem;color:#E3E8FF;font-weight:600}.chip b{font-size:1.05rem}
+  .chip.tal{border-color:#F2C46B}.chip.tal b{color:#F2C46B}
+  .escena{display:block;width:100%;height:auto}
+  .isla{animation:flota 6s ease-in-out infinite}
+  .nube{animation:nube 40s linear infinite}
+  .bicho{animation:bicho 2.4s ease-in-out infinite}
+  @keyframes flota{50%{transform:translateY(-5px)}}
+  @keyframes nube{from{transform:translateX(-30px)}50%{transform:translateX(30px)}to{transform:translateX(-30px)}}
+  @keyframes bicho{50%{transform:translateY(-1.5px)}}
+  @media (prefers-reduced-motion:reduce){.isla,.nube,.bicho{animation:none}}
+  .hoja{background:#1B1640;border-radius:24px 24px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;flex:1;box-shadow:0 -8px 24px rgba(27,22,64,.35)}
+  .tarea{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;font-weight:700;font-size:.92rem;line-height:1.35;min-height:2.7em}
+  .tarea small{display:block;font-size:.7rem;font-weight:800;color:#F2C46B;letter-spacing:.06em}
+  .tarea a{color:#F2C46B;font-weight:800}
+  .acc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  button{font:inherit;cursor:pointer}
+  .b{min-height:52px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-weight:800;font-size:.9rem;padding:6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+  .b small{font-weight:600;font-size:.72rem;color:#D9D4F2}
+  .b.oro{border:0;background:#F2C46B;color:#1B1640;box-shadow:0 3px 0 #a9802f}.b.oro small{color:#3A2F10}
+  .b:disabled{opacity:.45;cursor:default}
+  .b.ancho{grid-column:1/-1}
+  .tienda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .pronto{font-size:.78rem;color:#B9B2D9;text-align:center;margin:0}
+  .res{padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;flex:1}
+  .res .sup{font-size:.75rem;font-weight:800;color:#BFE3FF;letter-spacing:.06em}
+  .res p{margin:0;color:#E3E8FF;font-size:.92rem;line-height:1.4}
+  .tj{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:12px 14px}
+  .tj b{display:block;font-family:Fraunces,Georgia,serif;font-size:1.1rem}
+  .tj a{color:#F2C46B;font-weight:800;font-size:.8rem}
+  .tj.no{opacity:.75}.tj.no b{font-family:inherit;font-size:.95rem}
+  .barra{height:10px;border-radius:5px;background:rgba(255,255,255,.25)}.barra i{display:block;height:10px;border-radius:5px;background:#F2C46B}
+  .hitos{list-style:none;margin:6px 0 0;padding:0;font-size:.85rem;display:grid;gap:3px}
+  .hitos li::before{content:'○ ';color:#B9B2D9}.hitos li.ok::before{content:'● ';color:#F2C46B}.hitos li.ok{color:#fff}.hitos li{color:#D9D4F2}
+</style>
+</head>
+<body class="tema-fe">
+<main class="al" id="app"></main>
+<script>
+// ===================== Tu aldea =====================
+// Usa el mismo progreso que Lumbrera (localStorage 'lumbrera-aprender'): los talentos que se ganan aprendiendo
+// se gastan aquí, y la aldea se guarda en E.aldea, así viaja también en la copia de seguridad.
+const CLAVE_E = 'lumbrera-aprender';
+const PRECIO = { semilla: 2, gallina: 10, vaca: 30, caballo: 50 };
+const NUEVA = () => ({ v: 1, sem: 1, dia: 1, grano: 6, huevos: 0, leche: 0, g: 2, va: 0, c: 0, par: [1, 1, 0, 0, 0, 0], comido: false, tierra: 0, cosechado: 0, dado: 0, descansos: 0, trabaja7: false, w: { alim: 0, semb: 0, cos: 0, dado: 0, desc: false } });
+let E, A, MSG = '', TIENDA = false;
+function leer() { E = {}; try { E = JSON.parse(localStorage.getItem(CLAVE_E) || '{}') || {}; } catch {} A = E.aldea && E.aldea.v === 1 ? E.aldea : NUEVA(); E.aldea = A; }
+function guardar() { let X = {}; try { X = JSON.parse(localStorage.getItem(CLAVE_E) || '{}') || {}; } catch {} X.aldea = A; X.talentos = E.talentos || 0; try { localStorage.setItem(CLAVE_E, JSON.stringify(X)); } catch {} E = X; }
+const tal = () => E.talentos || 0;
+const animales = () => A.g + A.va + A.c;
+const costeComida = () => A.g + 2 * A.va + 2 * A.c;
+const listas = () => A.par.filter(x => x >= 3).length;
+const ref = (t, q) => `<a href="https://www.biblegateway.com/passage/?search=${encodeURIComponent(q || t)}&version=RVR1960" target="_blank" rel="noopener">${t}</a>`;
+function pagar(n) { leer(); if (tal() < n) { MSG = `Te faltan ${n - tal()} talentos. <a href="aprender">Juega una lección</a> y vuelve con ellos.`; return false; } E.talentos = tal() - n; return true; }
+
+// ---------- Acciones ----------
+function sembrar() { const k = A.par.indexOf(0); if (k < 0) return di('No quedan parcelas libres. Espera a cosechar.'); if (!pagar(PRECIO.semilla)) return pinta(); A.par[k] = 1; A.w.semb++; MSG = 'Sembrado. El trigo tarda 3 días: lo que siembras es lo que recoges.'; guardar(); pinta(); }
+function alimentar() { if (A.comido) return di('Hoy ya han comido.'); const c = costeComida(); if (A.grano < c) return di(`Necesitas ${c} de grano y tienes ${A.grano}. Siembra y cosecha para darles de comer.`); A.grano -= c; A.comido = true; A.w.alim++; MSG = 'Tus animales han comido. Mañana te darán huevos y leche.'; guardar(); pinta(); }
+function cosechar() { const n = listas(); if (!n) return di('Todavía no hay trigo maduro.'); const por = 4 + (A.tierra ? 1 : 0) + Math.min(A.c, 2); A.par = A.par.map(x => x >= 3 ? 0 : x); A.grano += n * por; A.cosechado += n * por; A.w.cos += n * por; MSG = `Has cosechado ${n * por} de grano${A.tierra ? ' (la tierra descansada da más)' : ''}.`; guardar(); pinta(); }
+function compartir() { let n = A.huevos + A.leche; const g = A.grano >= costeComida() + 2 ? 2 : 0; n += g; if (!n) return di('Ahora no tienes de sobra para compartir. Vuelve cuando tengas huevos, leche o grano.'); A.huevos = 0; A.leche = 0; A.grano -= g; A.dado += n; A.w.dado += n; MSG = `Has compartido ${n} alimentos con tus vecinos.`; guardar(); pinta(); }
+function comprar(q) { const max = { gallina: 6, vaca: 3, caballo: 2 }[q], k = { gallina: 'g', vaca: 'va', caballo: 'c' }[q]; if (A[k] >= max) return di('En esta aldea no caben más. Habrá más sitio en la segunda.'); if (!pagar(PRECIO[q])) return pinta(); A[k]++; MSG = { gallina: 'Una gallina nueva: dará un huevo cada día que coma.', vaca: 'Una vaca nueva: dará leche cada día que coma.', caballo: 'Un caballo nuevo: ayuda a arar y cada cosecha rinde más.' }[q]; guardar(); pinta(); }
+function finDia() {
+  if (A.comido) { A.huevos += A.g; A.leche += A.va; MSG = `Nuevo día.${A.g || A.va ? ` Recoges ${A.g} huevos${A.va ? ` y ${A.va} de leche` : ''}.` : ''}`; }
+  else MSG = animales() ? 'Nuevo día. Ayer tus animales no comieron y hoy no dan nada.' : 'Nuevo día.';
+  A.par = A.par.map(x => x > 0 ? Math.min(x + 1, 3) : 0); A.comido = false; A.dia++;
+  if (A.dia === 7) MSG = ''; guardar(); pinta();
+}
+function descansar() { A.w.desc = true; A.descansos++; A.dia = 8; guardar(); pinta(); }
+function trabajar7() { A.trabaja7 = true; MSG = 'Hoy trabajas. La tierra y los animales no descansan: la semana que viene rendirán menos.'; guardar(); pinta(); }
+function nuevaSemana() { A.tierra = A.w.desc ? 1 : 0; A.sem++; A.dia = 1; A.trabaja7 = false; A.comido = false; A.w = { alim: 0, semb: 0, cos: 0, dado: 0, desc: false }; MSG = A.tierra ? 'Semana nueva. La tierra descansó: cada parcela dará más.' : 'Semana nueva.'; guardar(); pinta(); }
+function di(t) { MSG = t; pinta(); }
+function hitos() { return [['Tener 4 gallinas', A.g >= 4], ['Tener una vaca', A.va >= 1], ['Tener un caballo', A.c >= 1], ['Cosechar 30 de grano', A.cosechado >= 30], ['Compartir 12 alimentos', A.dado >= 12], ['Descansar 2 semanas', A.descansos >= 2]]; }
+
+// ---------- Escena isométrica ----------
+const W = 19, H = 10.5, OX = 195, OY = 92, N = 10, D = 44;
+const P = (i, j, z = 0) => [+(OX + (i - j) * W).toFixed(1), +(OY + (i + j) * H - z).toFixed(1)];
+const poly = (l, f) => `<polygon points="${l.map(p => p.join(',')).join(' ')}" fill="${f}"/>`;
+function escena() {
+  const o = [], objs = [];
+  const en = (i, j, a, b, c, d) => i >= a && i <= b && j >= c && j <= d;
+  o.push(poly([P(0, N), P(N, N), P(N, N, -D), [P(N, N)[0] - 60, P(N, N)[1] + D + 16], P(0, N, -D * .5)], '#7A4B2E'), poly([P(N, N), P(N, 0), P(N, 0, -D * .5), [P(N, N)[0] + 60, P(N, N)[1] + D + 16], P(N, N, -D)], '#5A3520'),
+    poly([P(0, N), P(N, N), P(N, N, -9), P(0, N, -9)], '#5FA646'), poly([P(N, N), P(N, 0), P(N, 0, -9), P(N, N, -9)], '#4A8A3A'));
+  for (let s = 0; s < 2 * N; s++) for (let i = 0; i < N; i++) {
+    const j = s - i; if (j < 0 || j >= N) continue;
+    const a = (i + j) % 2, [cx, cy] = P(i + .5, j + .5); let f, extra = '';
+    if (en(i, j, 0, 3, 6, 9)) { f = ['#3F9FD0', '#4BAAD9'][a]; if (!a) extra = `<path d="M${cx - 7} ${cy}h8M${cx + 1} ${cy + 3}h6" stroke="#fff" stroke-width="1.2" opacity=".6" stroke-linecap="round"/>`; }
+    else if (en(i, j, 6, 9, 7, 9)) {
+      const e = A.par[(j - 7) * 2 + (i >= 8 ? 1 : 0)];
+      if (e >= 3) { f = ['#E5BC42', '#DCAE33'][a]; extra = `<path d="M${cx - 6} ${cy + 2}v-7M${cx} ${cy + 4}v-8M${cx + 6} ${cy + 2}v-7" stroke="#F8E08A" stroke-width="2" stroke-linecap="round"/>`; }
+      else { f = ['#8A5A3C', '#7F5236'][a]; if (e) extra = `<path d="M${cx - 6} ${cy + 2}v-${e * 2}M${cx} ${cy + 4}v-${e * 2 + 1}M${cx + 6} ${cy + 2}v-${e * 2}" stroke="#7FD45C" stroke-width="2" stroke-linecap="round"/>`; }
+    }
+    else if (en(i, j, 4, 7, 3, 5)) f = ['#A3D97C', '#98D170'][a];
+    else if ((i === 4 && j >= 6) || (j === 6 && i >= 5) || (j === 2 && i <= 6) || (i === 2 && j >= 3 && j <= 5) || (i === 3 && j === 5)) f = ['#E6CA95', '#DFC088'][a];
+    else f = ['#7FC65C', '#74BC52'][a];
+    o.push(poly([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], f) + extra);
+  }
+  const caja = (i, j, s, h, cl, cr, R, rh) => {
+    const e = .12 * s, T = P(i + s / 2, j + s / 2, h + rh), c = [P(i - e, j - e, h), P(i + s + e, j - e, h), P(i + s + e, j + s + e, h), P(i - e, j + s + e, h)], sh = P(i + s / 2 + .5, j + s + .4);
+    objs.push([i + j + s, `<ellipse cx="${sh[0] - 8}" cy="${sh[1]}" rx="${14 * s}" ry="${5 * s}" fill="#1E3A1A" opacity=".22"/>` +
+      poly([P(i, j + s), P(i + s, j + s), P(i + s, j + s, h), P(i, j + s, h)], cl) + poly([P(i + s, j + s), P(i + s, j), P(i + s, j, h), P(i + s, j + s, h)], cr) +
+      poly([P(i + .38 * s, j + s), P(i + .62 * s, j + s), P(i + .62 * s, j + s, h * .6), P(i + .38 * s, j + s, h * .6)], '#5A3520') +
+      poly([P(i + s, j + .65 * s, h * .35), P(i + s, j + .35 * s, h * .35), P(i + s, j + .35 * s, h * .75), P(i + s, j + .65 * s, h * .75)], '#FFE08A') +
+      poly([c[0], c[1], T], R[2]) + poly([c[0], c[3], T], R[2]) + poly([c[3], c[2], T], R[0]) + poly([c[2], c[1], T], R[1])]);
+  };
+  const arbol = (i, j, k) => { const [x, y] = P(i + .5, j + .5); objs.push([i + j + .6, `<ellipse cx="${x - 4}" cy="${y + 2}" rx="11" ry="4" fill="#1E3A1A" opacity=".25"/><rect x="${x - 2}" y="${y - 8}" width="4" height="10" fill="#6B4226"/><circle cx="${x}" cy="${y - 17 * k}" r="${11 * k}" fill="#2F7D46"/><circle cx="${x - 3}" cy="${y - 21 * k}" r="${8 * k}" fill="#3F9A57"/><circle cx="${x - 5}" cy="${y - 24 * k}" r="${3.5 * k}" fill="#6CC27C"/>`]); };
+  const somb = '<ellipse cx="0" cy="6" rx="10" ry="3.5" fill="#1E3A1A" opacity=".25"/>';
+  const bicho = (i, j, q, c, n) => {
+    const [x, y] = P(i, j);
+    const b = q === 'g' ? `<ellipse cx="0" cy="5" rx="6" ry="2.5" fill="#1E3A1A" opacity=".25"/><ellipse rx="6" ry="4.5" fill="${c}"/><circle cx="5" cy="-4.5" r="3.2" fill="${c}"/><path d="M8-4.5l3.5 1-3.5 1z" fill="#F08A24"/><circle cx="5" cy="-8" r="1.5" fill="#E0452F"/>`
+      : q === 'v' ? somb + '<rect x="-11" y="-7" width="22" height="12" rx="5" fill="#fff"/><circle cx="-4" cy="-2" r="3" fill="#3A332B"/><circle cx="5" cy="1" r="2.6" fill="#3A332B"/><rect x="9" y="-10" width="8" height="8" rx="3" fill="#fff"/><rect x="13" y="-6" width="4" height="4" rx="2" fill="#F4B6A6"/>'
+      : somb + `<ellipse rx="11" ry="5.5" fill="${c}"/><path d="M7-3L13-15L18-12L13 0Z" fill="${c}"/><path d="M9-9L12-15" stroke="#3A2414" stroke-width="2.5"/><path d="M-11-2q-5 4-3 10" stroke="#3A2414" stroke-width="2.5" fill="none"/>`;
+    objs.push([i + j, `<g transform="translate(${x} ${y - 3})"><g class="bicho" style="animation-delay:-${n * .37}s">${b}</g></g>`]);
+  };
+  const valla = (a, b, d) => {
+    const [x1, y1] = P(...a), [x2, y2] = P(...b); let s = `<path d="M${x1} ${y1 - 7}L${x2} ${y2 - 7}M${x1} ${y1 - 3}L${x2} ${y2 - 3}" stroke="#FFF3D6" stroke-width="1.6"/>`;
+    const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+    for (let k = 0; k <= n; k++) { const [x, y] = P(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n); s += `<path d="M${x} ${y}v-9" stroke="#FFF3D6" stroke-width="2.2" stroke-linecap="round"/>`; }
+    objs.push([d, s]);
+  };
+  const casa = ['#F7E9CC', '#E3CDA3'], teja = ['#D9573F', '#B8402C', '#E8735C'];
+  caja(.2, .2, 1.5, 20, casa[0], casa[1], teja, 14); caja(2.5, 0, 1.5, 20, casa[0], casa[1], teja, 14); caja(0, 3.2, 1.5, 20, casa[0], casa[1], teja, 14);
+  caja(4.7, .1, 1.8, 28, '#C8452F', '#A33523', ['#5A4FB0', '#463C92', '#7468CC'], 18);
+  [[8, 0, 1.1], [9, 1, 1], [7, 0, .9], [9, 0, .85], [8, 2, 1], [9, 3, .9], [7.2, 1.3, .8], [2.2, 3.6, .8], [8.6, 4.4, .8]].forEach(t => arbol(...t));
+  valla([4, 3], [8, 3], 6.9); valla([4, 3], [4, 6], 6.95);
+  const G = [[4.8, 3.8, '#fff'], [5.5, 4.6, '#fff'], [4.7, 5.2, '#F6DDA8'], [5.2, 5.6, '#fff'], [5.6, 3.6, '#F6DDA8'], [4.5, 4.5, '#fff']], V = [[6.3, 3.8], [6.9, 5], [6.2, 5.4]], C = [[7.4, 3.9, '#8B5A33'], [7.5, 5.6, '#D3A66E']];
+  let n = 0;
+  G.slice(0, A.g).forEach(a => bicho(a[0], a[1], 'g', a[2], n++)); V.slice(0, A.va).forEach(a => bicho(a[0], a[1], 'v', '', n++)); C.slice(0, A.c).forEach(a => bicho(a[0], a[1], 'c', a[2], n++));
+  valla([8, 3], [8, 6], 14.05); valla([4, 6], [8, 6], 14.1);
+  const [bx, by] = P(1.6, 7.6);
+  objs.push([9.5, `<path d="M${bx - 12} ${by - 2}h24l-5 7h-14z" fill="#8A5A3C"/><path d="M${bx - 12} ${by - 2}h24" stroke="#C99A6B" stroke-width="2"/><path d="M${bx} ${by - 2}v-16l9 12z" fill="#FFF3D6"/>`]);
+  objs.sort((a, b) => a[0] - b[0]).forEach(x => o.push(x[1]));
+  const nubes = '<g class="nube" fill="#fff"><ellipse cx="66" cy="44" rx="34" ry="11" opacity=".85"/><ellipse cx="88" cy="36" rx="22" ry="11" opacity=".85"/><ellipse cx="318" cy="66" rx="30" ry="9" opacity=".6"/><ellipse cx="336" cy="59" rx="18" ry="9" opacity=".6"/></g>';
+  return `<svg class="escena" viewBox="0 0 390 400" role="img" aria-label="Tu aldea: casas, granero, bosque, corral con ${A.g} gallinas, ${A.va} vacas y ${A.c} caballos, campo con ${A.par.filter(x => x).length} parcelas sembradas y estanque">${nubes}<ellipse cx="195" cy="${OY + 2 * N * H + D + 34}" rx="150" ry="14" fill="#1B1436" opacity=".28"/><g class="isla">${o.join('')}</g></svg>`;
+}
+
+// ---------- Pantallas ----------
+const APP = document.getElementById('app');
+function pinta() {
+  if (A.dia > 7) return resumen();
+  APP.className = 'al';
+  const d7 = A.dia === 7 && !A.trabaja7, c = costeComida(), n = listas();
+  const dias = Array.from({ length: 7 }, (_, k) => `<i class="${k + 1 < A.dia ? 'h' : k + 1 === A.dia ? 'a' : k === 6 ? 'd' : ''}"></i>`).join('');
+  const tarea = MSG || (d7 ? 'Es el séptimo día. Has trabajado seis: hoy toca descansar, tú, tus animales y tu tierra.' : !A.comido && animales() ? 'Da de comer a tus animales antes de nada.' : n ? 'Tienes trigo maduro: coséchalo.' : A.par.includes(0) ? 'Siembra una parcela con los talentos que ganas aprendiendo.' : 'Todo en orden. Puedes compartir lo que te sobra o terminar el día.');
+  APP.innerHTML = `<header class="cab">
+    <div class="fila"><a class="volver" href="aprender">‹ Lumbrera</a><span class="cuando">Semana ${A.sem} · Día ${A.dia}</span></div>
+    <h1>Tu aldea</h1>
+    <div class="dias" aria-hidden="true">${dias}</div>
+    <div class="chips"><div class="chip tal"><span>Talentos</span><b>${tal()}</b></div><div class="chip"><span>Grano</span><b>${A.grano}</b></div><div class="chip"><span>Huevos</span><b>${A.huevos}</b></div><div class="chip"><span>Leche</span><b>${A.leche}</b></div></div>
+  </header>${escena()}
+  <section class="hoja">
+    <div class="tarea" aria-live="polite"><small>${d7 ? 'DÍA DE DESCANSO' : 'HOY'}</small>${tarea}</div>
+    ${d7 ? `<div class="acc"><button class="b oro ancho" data-a="descansar">Descansar hoy<small>La tierra dará más la semana que viene</small></button><button class="b ancho" data-a="trabajar7">Trabajar igualmente</button></div>`
+    : TIENDA ? `<div class="tienda"><button class="b" data-c="gallina">Gallina<small>${PRECIO.gallina} talentos</small></button><button class="b" data-c="vaca">Vaca<small>${PRECIO.vaca} talentos</small></button><button class="b" data-c="caballo">Caballo<small>${PRECIO.caballo} talentos</small></button></div><div class="acc"><button class="b ancho" data-a="tienda">Volver a la aldea</button></div>`
+    : `<div class="acc">
+      <button class="b ${!A.comido && animales() ? 'oro' : ''}" data-a="alimentar" ${A.comido || !animales() ? 'disabled' : ''}>Alimentar<small>${A.comido ? 'Ya han comido' : c + ' de grano'}</small></button>
+      <button class="b ${n ? 'oro' : ''}" data-a="cosechar" ${n ? '' : 'disabled'}>Cosechar<small>${n ? n + (n === 1 ? ' parcela lista' : ' parcelas listas') : 'Nada maduro'}</small></button>
+      <button class="b" data-a="sembrar">Sembrar<small>${PRECIO.semilla} talentos</small></button>
+      <button class="b" data-a="compartir">Compartir<small>Con tus vecinos</small></button>
+      <button class="b" data-a="tienda">Animales<small>Comprar con talentos</small></button>
+      <button class="b" data-a="finDia">Terminar el día<small>Pasar al día ${A.dia + 1 > 7 ? 'final' : A.dia + 1}</small></button>
+    </div><p class="pronto">Pesca y caza: pronto.</p>`}
+  </section>`;
+  MSG = '';
+}
+function resumen() {
+  APP.className = 'al noche';
+  const w = A.w, h = hitos(), ok = h.filter(x => x[1]).length;
+  const tj = (si, t, p, r) => si ? `<div class="tj"><b>${t}</b><p>${p}</p>${r}</div>` : '';
+  APP.innerHTML = `<section class="res">
+    <div><div class="sup">FIN DE LA SEMANA ${A.sem}</div><h1>${w.desc ? 'Semana completada' : 'Semana sin descanso'}</h1><p>Esto es lo que has practicado.</p></div>
+    ${tj(w.alim, 'Cuidaste a tus animales', `Comieron ${w.alim} ${w.alim === 1 ? 'día' : 'días'} de esta semana. El justo cuida de sus animales.`, ref('Proverbios 12:10'))}
+    ${tj(w.desc, 'Descansaste el séptimo día', 'Seis días de trabajo y uno de descanso, también para los animales y la tierra.', ref('Éxodo 20:8-11'))}
+    ${tj(w.dado, 'Compartiste', `Diste ${w.dado} alimentos a tus vecinos, como quien deja las esquinas del campo para el que lo necesita.`, ref('Levítico 19:9-10'))}
+    ${tj(w.semb || w.cos, 'Sembraste y cosechaste', `Sembraste ${w.semb} ${w.semb === 1 ? 'parcela' : 'parcelas'} y recogiste ${w.cos} de grano. Lo que se siembra es lo que se cosecha.`, ref('Gálatas 6:7'))}
+    ${w.desc ? '' : `<div class="tj no"><b>Esta semana no descansaste</b><p>La tierra rendirá menos la semana que viene. ${ref('Éxodo 20:8-11')}</p></div>`}
+    <div class="tj"><div class="fila" style="display:flex;justify-content:space-between;font-weight:800;font-size:.9rem;margin-bottom:6px"><span>Camino a la segunda aldea</span><span style="color:#F2C46B">${ok} de ${h.length}</span></div>
+      <div class="barra"><i style="width:${100 * ok / h.length}%"></i></div>
+      <ul class="hitos">${h.map(x => `<li class="${x[1] ? 'ok' : ''}">${x[0]}</li>`).join('')}</ul>
+      ${ok === h.length ? '<p style="margin-top:8px;color:#fff;font-weight:800">Has abierto el camino a la segunda aldea. Llegará pronto.</p>' : ''}</div>
+    <button class="b oro" data-a="nuevaSemana" style="margin-top:auto">Empezar la semana ${A.sem + 1}</button>
+    <p style="text-align:center;font-size:.8rem"><a href="aprender" style="color:#F2C46B;font-weight:800">Ganar más talentos aprendiendo</a></p>
+  </section>`;
+}
+const ACC = { sembrar, alimentar, cosechar, compartir, finDia, descansar, trabajar7, nuevaSemana, tienda: () => { TIENDA = !TIENDA; pinta(); } };
+APP.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.c) { leer(); comprar(b.dataset.c); } else if (ACC[b.dataset.a]) { if (b.dataset.a !== 'tienda') leer(); ACC[b.dataset.a](); } });
+addEventListener('pageshow', () => { leer(); pinta(); });
+leer(); pinta();
+</script>
+</body>
+</html>
