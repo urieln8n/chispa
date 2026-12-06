@@ -77,15 +77,20 @@ const animales = () => A.g + A.va + A.c;
 const costeComida = () => A.g + 2 * A.va + 2 * A.c;
 const listas = () => A.par.filter(x => x >= 3).length;
 const tope = () => A.granero ? 80 : 20;
+// La aldea va unida a la racha de Lumbrera: un regalo por cada día real y más cosecha cuanto más larga la racha.
+const hoyISO = () => new Date().toLocaleDateString('sv-SE');
+const racha = () => { if (!E.ultimoDia) return 0; const d = (new Date(hoyISO()) - new Date(E.ultimoDia)) / 864e5; return d <= 1 ? (E.racha || 0) : 0; };
+const bonoRacha = () => racha() >= 7 ? 2 : racha() >= 3 ? 1 : 0;
+function regaloDiario() { if (!A.camp || A.regalo === hoyISO() || A.dia > 7) return; const r = racha(), n = 2 + Math.min(r, 5), antes = A.grano; A.regalo = hoyISO(); A.grano = Math.min(tope(), A.grano + n); MSG = `Regalo de hoy: +${A.grano - antes} de grano. ${r ? `Llevas ${r} ${r === 1 ? 'día' : 'días'} de racha: cuanto más larga, mayor el regalo.` : 'Mantén tu racha aprendiendo y el regalo de cada día crecerá.'}`; guardar(); }
 const vecinos = () => A.casa ? (A.dado >= 12 ? 2 : A.dado >= 6 ? 1 : 0) : 0;
 const ref = (t, q) => `<a href="https://www.biblegateway.com/passage/?search=${encodeURIComponent(q || t)}&version=RVR1960" target="_blank" rel="noopener">${t}</a>`;
 function pagar(n) { leer(); if (tal() < n) { MSG = `Te faltan ${n - tal()} talentos. <a href="aprender">Juega una lección</a> y vuelve con ellos.`; return false; } E.talentos = tal() - n; return true; }
 
 // ---------- Acciones ----------
-function acampar() { A.camp = true; MSG = 'Ya tienes un sitio donde empezar. Ahora ara tu primera parcela.'; guardar(); pinta(); }
+function acampar() { A.camp = true; A.regalo = hoyISO(); MSG = 'Ya tienes un sitio donde empezar. Ahora ara tu primera parcela.'; guardar(); pinta(); }
 function sembrar() { if (!A.par.length) return di('Primero ara una parcela en «Construir».'); const k = A.par.indexOf(0); if (k < 0) return di('No quedan parcelas libres. Espera a cosechar o ara otra.'); if (!pagar(PRECIO.semilla)) return pinta(); A.par[k] = 1; A.w.semb++; MSG = 'Sembrado. El trigo tarda 3 días: lo que siembras es lo que recoges.'; guardar(); pinta(); }
 function alimentar() { if (A.comido) return di('Hoy ya han comido.'); const c = costeComida(); if (A.grano < c) return di(`Necesitas ${c} de grano y tienes ${A.grano}. Siembra y cosecha para darles de comer.`); A.grano -= c; A.comido = true; A.w.alim++; MSG = 'Tus animales han comido. Mañana te darán huevos y leche.'; guardar(); pinta(); }
-function cosechar() { const n = listas(); if (!n) return di('Todavía no hay trigo maduro.'); const por = 4 + (A.tierra ? 1 : 0) + Math.min(A.c, 2), antes = A.grano; A.par = A.par.map(x => x >= 3 ? 0 : x); A.grano = Math.min(tope(), A.grano + n * por); const gan = A.grano - antes; A.cosechado += gan; A.w.cos += gan; MSG = `Has cosechado ${gan} de grano${A.tierra ? ' (la tierra descansada da más)' : ''}.${gan < n * por ? ' No cabe más: construye un granero para guardar para los años malos.' : ''}`; guardar(); pinta(); }
+function cosechar() { const n = listas(); if (!n) return di('Todavía no hay trigo maduro.'); const por = 4 + (A.tierra ? 1 : 0) + Math.min(A.c, 2) + bonoRacha(), antes = A.grano; A.par = A.par.map(x => x >= 3 ? 0 : x); A.grano = Math.min(tope(), A.grano + n * por); const gan = A.grano - antes; A.cosechado += gan; A.w.cos += gan; MSG = `Has cosechado ${gan} de grano${A.tierra ? ' (la tierra descansada da más)' : ''}${bonoRacha() ? `, con +${bonoRacha()} por parcela gracias a tu racha` : ''}.${gan < n * por ? ' No cabe más: construye un granero para guardar para los años malos.' : ''}`; guardar(); pinta(); }
 function compartir() { let n = A.huevos + A.leche; const g = A.grano >= costeComida() + 2 ? 2 : 0; n += g; if (!n) return di('Ahora no tienes de sobra para compartir. Vuelve cuando tengas huevos, leche o grano.'); const v0 = vecinos(); A.huevos = 0; A.leche = 0; A.grano -= g; A.dado += n; A.w.dado += n; MSG = `Has compartido ${n} alimentos.${vecinos() > v0 ? ' Una familia nueva se ha quedado a vivir en tu aldea.' : ''}`; guardar(); pinta(); }
 const OBRAS = {
   parcela: { t: 'Parcela', ok: () => A.par.length < 6, no: 'Ya has arado las 6 parcelas de este terreno.', haz: () => A.par.push(0), msg: 'Parcela arada. Siémbrala.' },
@@ -168,7 +173,7 @@ function escena() {
   objs.sort((a, b) => a[0] - b[0]).forEach(x => o.push(x[1]));
   const nubes = '<g class="nube" fill="#fff"><ellipse cx="66" cy="44" rx="34" ry="11" opacity=".85"/><ellipse cx="88" cy="36" rx="22" ry="11" opacity=".85"/><ellipse cx="318" cy="66" rx="30" ry="9" opacity=".6"/><ellipse cx="336" cy="59" rx="18" ry="9" opacity=".6"/></g>';
   const lomas = '<rect y="78" width="390" height="322" fill="#7AC158"/><ellipse cx="60" cy="84" rx="110" ry="24" fill="#5DA84A"/><ellipse cx="230" cy="86" rx="130" ry="20" fill="#68B552"/><ellipse cx="370" cy="84" rx="80" ry="26" fill="#5DA84A"/>';
-  return `<svg class="escena" viewBox="0 0 390 400" role="img" aria-label="Tu terreno: ${A.camp ? (A.casa ? (1 + vecinos()) + ' casas' : 'un campamento') : 'campo abierto, todavía sin nada'}${A.granero ? ', granero' : ''}${A.corral ? `, corral con ${A.g} gallinas, ${A.va} vacas y ${A.c} caballos` : ''}, ${A.par.length} parcelas, un estanque y árboles">${nubes}${lomas}${o.join('')}</svg>`;
+  return `<svg class="escena" viewBox="0 12 390 340" role="img" aria-label="Tu terreno: ${A.camp ? (A.casa ? (1 + vecinos()) + ' casas' : 'un campamento') : 'campo abierto, todavía sin nada'}${A.granero ? ', granero' : ''}${A.corral ? `, corral con ${A.g} gallinas, ${A.va} vacas y ${A.c} caballos` : ''}, ${A.par.length} parcelas, un estanque y árboles">${nubes}${lomas}${o.join('')}</svg>`;
 }
 
 // ---------- Pantallas ----------
@@ -183,6 +188,7 @@ function pinta() {
     <div class="fila"><a class="volver" href="aprender">‹ Lumbrera</a><span class="cuando">Semana ${A.sem} · Día ${A.dia}</span></div>
     <h1>Tu aldea</h1>
     <div class="avance"><span>${etapa(hechos)}</span><div class="barra"><i style="width:${100 * hechos / hs.length}%"></i></div><span>${hechos} de ${hs.length}</span></div>
+    <div class="avance" style="font-weight:600">${racha() ? `Racha de ${racha()} ${racha() === 1 ? 'día' : 'días'}${bonoRacha() ? ` · cosecha +${bonoRacha()} por parcela` : ' · a los 3 días tu cosecha rinde más'}` : `<a href="aprender" style="color:#F2C46B;font-weight:800">Aprende hoy</a>&nbsp;para empezar una racha: tu cosecha rendirá más`}</div>
     <div class="dias" aria-hidden="true">${dias}</div>
     <div class="chips"><div class="chip tal"><span>Talentos</span><b>${tal()}</b></div><div class="chip"><span>Grano</span><b>${A.grano}<span style="font-size:.7rem;font-weight:600"> / ${tope()}</span></b></div><div class="chip"><span>Huevos</span><b>${A.huevos}</b></div><div class="chip"><span>Leche</span><b>${A.leche}</b></div></div>
   </header>${escena()}
@@ -223,8 +229,7 @@ function resumen() {
 }
 const ACC = { acampar, sembrar, alimentar, cosechar, compartir, finDia, descansar, trabajar7, nuevaSemana, tienda: () => { TIENDA = !TIENDA; pinta(); } };
 APP.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.c) { leer(); comprar(b.dataset.c); } else if (ACC[b.dataset.a]) { if (b.dataset.a !== 'tienda') leer(); ACC[b.dataset.a](); } });
-addEventListener('pageshow', () => { leer(); pinta(); });
-leer(); pinta();
+addEventListener('pageshow', () => { leer(); regaloDiario(); pinta(); });
 </script>
 </body>
 </html>
