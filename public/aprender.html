@@ -61,7 +61,18 @@
   .bv-op small{display:block;font-weight:600;color:var(--suave);font-size:.85rem}
   .bv-op.sel{border-color:var(--ambar);background:rgba(242,196,107,.12)}
   .bv-ops.rejilla .bv-op{flex-direction:column;text-align:center;padding:1.2rem .6rem}
-  .bv-ops.rejilla .bv-op .e{font-size:2.2rem;width:auto}
+  .bv-ops.rejilla .bv-op .e{font-size:1.8rem;width:auto}
+  .bv-ops.rejilla .bv-op{padding:.7rem .5rem;gap:.25rem}
+  .bv-nota{color:var(--suave);font-weight:700;font-size:.9rem;text-align:center}
+  .bv-portada .caja-f b{display:block;font-family:var(--tit);font-size:1.3rem}
+  .r7 .r7-llama{font-size:4.2rem;line-height:1;animation:r7 1.2s ease-in-out infinite}
+  .r7 .r7-n{font-family:var(--tit);font-size:2rem;color:var(--ambar);margin:0}
+  .r7-dias{display:flex;justify-content:center;gap:6px}
+  .r7-dias i{width:30px;height:30px;border-radius:50%;background:var(--ambar);color:#1B1640;font-style:normal;font-weight:900;display:grid;place-items:center;animation:r7p .4s ease backwards}
+  .r7-dias i:nth-child(2){animation-delay:.1s}.r7-dias i:nth-child(3){animation-delay:.2s}.r7-dias i:nth-child(4){animation-delay:.3s}.r7-dias i:nth-child(5){animation-delay:.4s}.r7-dias i:nth-child(6){animation-delay:.5s}.r7-dias i:nth-child(7){animation-delay:.6s}
+  @keyframes r7{50%{transform:scale(1.12) rotate(-3deg)}}
+  @keyframes r7p{from{transform:scale(0);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.r7 .r7-llama,.r7-dias i{animation:none}}
   .bv-pie{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--noche) 30%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:5}
   .bv-pie .btn{width:100%;max-width:560px;font-size:1.1rem;padding:1em}
   .bv-pie .btn:disabled{opacity:.45;cursor:default;box-shadow:none}
@@ -530,6 +541,7 @@ function sumarXP(n) {
   if (E.ultimoDia !== hoy) {
     const ayer = new Date(Date.now() - 864e5).toLocaleDateString('sv-SE');
     E.racha = E.ultimoDia === ayer ? E.racha + 1 : 1; E.ultimoDia = hoy;
+    if (E.racha === 7) { E.talentos = (E.talentos || 0) + 50; enviarMetrica({ e: 'embudo', paso: 'racha_7' }); setTimeout(celebrarRacha7, 1600); }
   }
   E.mejorRacha = Math.max(E.mejorRacha || 0, E.racha);
   anotarRachaAnio(E.racha);
@@ -770,6 +782,8 @@ async function inicio() {
   // Volver al inicio desde dentro: se deshace el historial de la app (así «atrás» luego sale, como en cualquier app)
   if (!DESDE_ATRAS && history.state && history.state.d > 0) { history.go(-history.state.d); return; }
   try { history.replaceState({ v: 'inicio', p: null, d: 0 }, '', location.pathname.endsWith('aprender') ? 'aprender' : './'); } catch (e) {}
+  // Quien llega por primera vez desde un vídeo (?reto, ?personaje) juega directamente, sin bienvenida
+  if (necesitaBienvenida() && (IR_RETO || IR_PJ)) { BV = BV || { paso: 0, libro: null, motivo: null, origen: null, meta: null }; if (!E.bvVista) { E.bvVista = 1; enviarMetrica({ e: 'embudo', paso: 'bienvenida_vista' }); } terminarBienvenida(); }
   if (necesitaBienvenida()) return bienvenida();
   if (IR_PJ) { const id = IR_PJ; IR_PJ = null; await catalogo(); return id === '*' ? verPersonajes().catch(inicio) : verPersonaje(id).catch(inicio); }
   const cat = await catalogo();
@@ -1454,6 +1468,7 @@ function corregir(ok, correcta, fallosPar = 0) {
 }
 function terminar() {
   if (LEC.modo === 'reto') return terminarReto();
+  if (LEC.mini) return terminarMini();
   const perfecta = LEC.errores === 0;
   const bonus = LEC.modo === 'leccion' ? (perfecta ? 20 : 10) : 5;
   const total = LEC.xp + bonus;
@@ -1497,7 +1512,7 @@ function terminar() {
     <div class="cajas"><div class="caja-f"><b>+${total}</b>puntos</div><div class="caja-f"><b>${precision}%</b>aciertos</div><div class="caja-f"><b>🔥 ${rachaViva()}</b>${rachaViva() === 1 ? 'día' : 'días'}</div></div>
     ${subioRacha ? `<p style="margin:0;font-weight:800;color:#FF9A4D">${rachaViva() === 1 ? '¡Empiezas tu racha! Vuelve mañana para seguir.' : '¡Tu racha sigue viva!'}</p>` : ''}
     ${LEC.errores ? `<p class="pie" style="opacity:1;margin:0">Las preguntas que fallaste quedan guardadas para repasarlas.</p>` : ''}
-    <p style="margin:0;font-weight:800;color:#FFD15C">🪙 +${talentosLec} talentos${LEC.mejorCombo >= 3 ? ` · 🔥 mejor combo: ${LEC.mejorCombo}` : ''}</p>
+    <p style="margin:0;font-weight:800;color:#FFD15C">🪙 +${talentosLec} talentos${LEC.mejorCombo >= 3 ? ` · 🔥 mejor combo: ${LEC.mejorCombo}` : ''}<a href="aldea" style="display:block;color:#FFD15C;font-size:.9rem;margin-top:.2rem">Gástalos en tu aldea →</a></p>
     <button class="btn grande" id="b-fin">Continuar</button>
     <button class="btn sec grande" id="b-compartir-fin">📤 Compartir</button></div>`;
   E.talentos = (E.talentos || 0) + talentosLec; guardarE();
@@ -1593,18 +1608,19 @@ async function bienvenida() {
   const op = (campo, [v, e, t, sub]) => `<button class="bv-op${BV[campo] === v ? ' sel' : ''}" data-c="${campo}" data-v="${v}"><span class="e">${e}</span><span>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
   const guia = t => `<div class="bv-guia">${LAMPARA}<div class="bv-bocadillo">${t}</div></div>`;
   let cuerpo = '', boton = 'Continuar', listo = true, extra = '';
+  const SALTAR = `<button class="enlace" id="bv-saltar">Saltar</button>`;
   if (paso === 'portada') {
     APP.innerHTML = `<div class="bv"><div class="bv-portada">${LAMPARA}<p class="bv-verso">«Lámpara es a mis pies tu palabra, y lumbrera a mi camino.»<a href="https://www.biblegateway.com/passage/?search=Salmos%20119%3A105&amp;version=RVR1960" target="_blank" rel="noopener">Salmos 119:105 · RV1960</a></p><h1>Aprende la Biblia <em>jugando</em></h1><p>Lecciones de 10 preguntas, cada una con su versículo. Unos minutos al día bastan.</p>
       <div class="bv-sellos"><span>Gratis</span><span>Sin registro</span><span>Reina-Valera 1960</span><span>Funciona sin conexión</span></div></div>
-      <div class="bv-pie"><button class="btn" id="bv-sig">Empezar</button><button class="enlace" id="bv-pin">Tengo un PIN de partida</button></div></div>`;
-    document.getElementById('bv-sig').onclick = () => { BV.paso++; bienvenida(); };
+      <div class="bv-pie"><button class="btn" id="bv-sig">Jugar ahora</button><span class="bv-nota">3 preguntas · menos de un minuto</span><button class="enlace" id="bv-pin">Tengo un PIN de partida</button></div></div>`;
+    document.getElementById('bv-sig').onclick = () => miniLeccion().catch(() => { BV.paso = 1; bienvenida(); });
     document.getElementById('bv-pin').onclick = () => { location.href = BASE + 'jugar'; };
     return;
   }
   if (paso === 'libro') { cuerpo = guia('¿Qué quieres aprender?') + `<div class="bv-ops rejilla">${cat.libros.filter(b => b.preguntas).map(b => op('libro', [b.id, ICONO_LIBRO[b.id] || '📖', b.nombre, `${b.preguntas / 10} lecciones`])).join('')}</div>`; listo = !!BV.libro; }
-  if (paso === 'motivo') { cuerpo = guia('¿Para qué quieres aprender?') + `<div class="bv-ops">${BV_MOTIVOS.map(m => op('motivo', m)).join('')}</div>`; listo = !!BV.motivo; }
-  if (paso === 'origen') { cuerpo = guia('¿Cómo conociste Lumbrera?') + `<div class="bv-ops">${BV_ORIGENES.map(m => op('origen', m)).join('')}</div>`; listo = !!BV.origen; }
-  if (paso === 'meta') { cuerpo = guia('¿Cuál es tu meta diaria?') + `<div class="bv-ops">${BV_METAS.map(m => op('meta', m)).join('')}</div><p class="pie" style="opacity:1;margin-top:1rem">Puedes cambiarla cuando quieras. Lo importante es volver cada día.</p>`; listo = !!BV.meta; }
+  if (paso === 'motivo') { cuerpo = guia('¿Para qué quieres aprender?') + `<div class="bv-ops">${BV_MOTIVOS.map(m => op('motivo', m)).join('')}</div>`; listo = !!BV.motivo; extra = SALTAR; }
+  if (paso === 'origen') { cuerpo = guia('¿Cómo conociste Lumbrera?') + `<div class="bv-ops rejilla">${BV_ORIGENES.map(m => op('origen', m)).join('')}</div>`; listo = !!BV.origen; extra = SALTAR; }
+  if (paso === 'meta') { if (!BV.meta) BV.meta = 1; cuerpo = guia('¿Cuál es tu meta diaria?') + `<div class="bv-ops">${BV_METAS.map(m => op('meta', m)).join('')}</div><p class="pie" style="opacity:1;margin-top:1rem">Puedes cambiarla cuando quieras. Lo importante es volver cada día.</p>`; listo = !!BV.meta; }
   if (paso === 'lider') {
     cuerpo = guia('¡Genial! Lumbrera también es para tu grupo') + `<div class="bv-ops">
       <div class="bv-op" style="cursor:default"><span class="e">📺</span><span>Partidas con PIN<small>Pones la pantalla y cada uno responde desde su móvil, sin instalar nada.</small></span></div>
@@ -1614,33 +1630,65 @@ async function bienvenida() {
   if (paso === 'listo') {
     const L = await libro(BV.libro), u = L.unidades[0];
     cuerpo = guia('¡Todo listo! Esta es tu primera lección') + `<div class="bv-lec"><small>${esc(L.nombre)} · Unidad 1</small><b>${esc(u.titulo)}</b><span>10 preguntas · unos 2 minutos · ${esc(u.capitulos)}</span></div>
-      <p class="pie" style="opacity:1;margin-top:1rem">Tu meta: ${BV.meta} ${BV.meta === 1 ? 'lección' : 'lecciones'} al día. Hoy empieza tu racha 🔥</p>`;
-    boton = 'Empezar lección';
+      <p class="pie" style="opacity:1;margin-top:1rem">Tu meta: ${BV.meta} ${BV.meta === 1 ? 'lección' : 'lecciones'} al día. Tu racha ya ha empezado 🔥</p>`;
+    boton = 'Empezar lección'; extra = `<button class="enlace" id="bv-inicio">Ahora no, ver el inicio</button>`;
   }
-  APP.innerHTML = `<div class="bv"><div class="bv-sup"><button class="bv-atras" id="bv-atras" aria-label="Volver">←</button><div class="bv-prog"><i style="width:${Math.round(100 * BV.paso / (pasos.length - 1))}%"></i></div></div>
+  APP.innerHTML = `<div class="bv"><div class="bv-sup"><button class="bv-atras" id="bv-atras" aria-label="Volver"${E.bv && BV.paso <= 1 ? ' style="visibility:hidden"' : ''}>←</button><div class="bv-prog"><i style="width:${Math.round(100 * BV.paso / (pasos.length - 1))}%"></i></div></div>
     <div class="bv-cuerpo">${cuerpo}</div><div class="bv-pie"><button class="btn" id="bv-sig"${listo ? '' : ' disabled'}>${boton}</button>${extra}</div></div>`;
   window.scrollTo(0, 0);
-  document.getElementById('bv-atras').onclick = () => { BV.paso = Math.max(0, BV.paso - 1); bienvenida(); };
+  document.getElementById('bv-atras').onclick = () => { BV.paso = Math.max(E.bv ? 1 : 0, BV.paso - 1); bienvenida(); };
   APP.querySelectorAll('.bv-op[data-c]').forEach(b => b.onclick = () => {
     const c = b.dataset.c; BV[c] = c === 'meta' ? Number(b.dataset.v) : b.dataset.v;
     APP.querySelectorAll(`.bv-op[data-c="${c}"]`).forEach(x => x.classList.toggle('sel', x === b));
     document.getElementById('bv-sig').disabled = false;
     try { sonido('tic'); } catch {}
   });
-  const g = document.getElementById('bv-guia'); if (g) g.onclick = () => { terminarBienvenida(); location.href = BASE + 'grupos'; };
+  const g = document.getElementById('bv-guia'); if (g) g.onclick = () => { guardarPerfil(); location.href = BASE + 'grupos'; };
+  const sal = document.getElementById('bv-saltar'); if (sal) sal.onclick = () => { BV.paso++; bienvenida(); };
+  const ini = document.getElementById('bv-inicio'); if (ini) ini.onclick = () => { guardarPerfil(); BV = null; inicio(); };
   document.getElementById('bv-sig').onclick = async () => {
     if (paso !== 'listo') { BV.paso++; return bienvenida(); }
-    terminarBienvenida();
+    guardarPerfil();
     delete APP.dataset.vista;
     empezar(await libro(BV.libro), 0, 0);
   };
 }
 function terminarBienvenida() {
   if (E.bv) return;
-  E.bv = { libro: BV.libro, motivo: BV.motivo, origen: BV.origen, meta: BV.meta, fecha: hoyISO() };
-  E.meta = (BV.meta || 1) * 100; E.ultLibro = BV.libro; guardarE();
+  E.bv = { libro: BV.libro || 'genesis', motivo: BV.motivo, origen: BV.origen, meta: BV.meta || 1, fecha: hoyISO() };
+  E.meta = E.bv.meta * 100; E.ultLibro = E.bv.libro; guardarE();
   enviarMetrica({ e: 'embudo', paso: 'bienvenida_fin' });
-  enviarMetrica({ e: 'perfil', origen: BV.origen, motivo: BV.motivo, meta: BV.meta });
+}
+// Las preguntas de perfil (libro, motivo, origen y meta) llegan después de jugar y se pueden saltar
+function guardarPerfil() {
+  if (!E.bv || E.bv.perfil || !BV) return;
+  Object.assign(E.bv, { libro: BV.libro || E.bv.libro, motivo: BV.motivo, origen: BV.origen, meta: BV.meta || E.bv.meta, perfil: 1 });
+  E.meta = E.bv.meta * 100; E.ultLibro = E.bv.libro; guardarE();
+  enviarMetrica({ e: 'perfil', origen: BV.origen, motivo: BV.motivo, meta: E.bv.meta });
+}
+// Mini-lección de bienvenida: tres preguntas fáciles de Génesis 1–2 y la primera recompensa, antes de pedir nada
+async function miniLeccion() {
+  const L = await libro('genesis'), qs = L.unidades[0].lecciones[0].preguntas;
+  let cola = ['genesis-1-1-1', 'genesis-1-1-7', 'genesis-1-1-9'].map(id => qs.find(q => q.id === id)).filter(Boolean);
+  if (cola.length < 3) cola = qs.slice(0, 3);
+  cola = cola.map(q => ({ ...q, libro: L.id }));
+  delete APP.dataset.vista;
+  LEC = { L, cola, total: cola.length, bien: 0, errores: 0, xp: 0, fallidas: new Set(), modo: 'repaso', libre: true, mini: true };
+  pintarPregunta();
+}
+function terminarMini() {
+  const total = LEC.xp + 10, limpia = LEC.errores === 0;
+  sumarXP(total); E.talentos = (E.talentos || 0) + 10;
+  BV = BV || { paso: 0, libro: null, motivo: null, origen: null, meta: null };
+  terminarBienvenida(); guardarE();
+  LEC = null; try { confeti(140); sonido('fin'); } catch {}
+  APP.dataset.vista = 'bienvenida';
+  APP.innerHTML = `<div class="bv"><div class="bv-portada">${LAMPARA}<h1>¡Tu lámpara ya está <em>encendida</em>!</h1><p>${limpia ? 'Tres de tres. ' : ''}Así se aprende aquí: preguntas cortas, cada una con su versículo.</p>
+      <div class="cajas" style="margin-top:1.2rem"><div class="caja-f"><b>+${total}</b>puntos</div><div class="caja-f"><b>🔥 1</b>día de racha</div><div class="caja-f"><b>🪙 10</b>talentos</div></div>
+      <p class="bv-nota" style="margin-top:1rem">Vuelve mañana y tu racha sube a 2 días. Los talentos sirven para levantar tu aldea.</p></div>
+      <div class="bv-pie"><button class="btn" id="bv-sig">Seguir</button></div></div>`;
+  window.scrollTo(0, 0);
+  document.getElementById('bv-sig').onclick = () => { BV.paso = 1; bienvenida(); };
 }
 // Siguiente lección sin hacer de un libro (o null si está completo)
 function siguienteLeccion(L) {
@@ -1700,6 +1748,9 @@ function metricaActivo() {
   if (!navigator.onLine) return;
   enviarMetrica({ e: 'activo', nuevo: !M && !E.xp, semana: !M || M.semana !== sem, mes: !M || M.mes !== mes, racha: rachaViva() >= 2,
     app: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true });
+  // ¿Abre la app justo al día siguiente de su primera visita? Se envía una sola vez y sin identificadores
+  if (!M && !E.xp && !E.d0) E.d0 = hoy;
+  else if (E.d0 && !E.d1) { const dif = Math.round((new Date(hoy) - new Date(E.d0)) / 864e5); if (dif >= 1) { E.d1 = 1; if (dif === 1) enviarMetrica({ e: 'embudo', paso: 'vuelve_d1' }); } }
   E.met = { dia: hoy, semana: sem, mes }; guardarE();
 }
 
@@ -1883,6 +1934,9 @@ async function tarjetaPNG(d) {
   while (x.measureText(titulo).width > W - 120 && tam > 70) { tam -= 6; x.font = `800 ${tam}px ${TIT}`; }
   x.fillText(titulo, W / 2, 1060);
   x.fillStyle = '#F4F1EA'; x.font = `800 60px ${TXT}`; x.fillText(sub, W / 2, 1150);
+  if (d.semana) { // siete círculos, uno por día de la semana completada
+    for (let i = 0; i < 7; i++) { const cx = 204 + i * 112; x.fillStyle = '#F2C46B'; x.beginPath(); x.arc(cx, 1250, 44, 0, Math.PI * 2); x.fill(); x.strokeStyle = '#1B1640'; x.lineWidth = 10; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(cx - 18, 1250); x.lineTo(cx - 5, 1264); x.lineTo(cx + 20, 1236); x.stroke(); }
+  }
   if (d.estrellas) { x.fillStyle = '#F2C46B'; x.font = `800 90px ${TXT}`; x.fillText('★'.repeat(d.estrellas) + '☆'.repeat(3 - d.estrellas), W / 2, 1270); }
   // Tres cajas: puntos, aciertos, racha
   const cajas = d.modoRacha ? [[`${d.racha}`, d.racha === 1 ? 'día de racha' : 'días de racha'], [`${d.mejorAnio}`, 'mejor del año'], [`${d.puntos}`, 'puntos']]
@@ -1897,11 +1951,24 @@ async function tarjetaPNG(d) {
   });
   // Llamada a la acción
   x.fillStyle = '#F2C46B'; x.beginPath(); x.roundRect(140, 1650, W - 280, 130, 65); x.fill();
-  const cta = '¿Te atreves? Gratis y sin registro'; let tc = 50; x.font = `800 ${tc}px ${TXT}`;
+  const cta = d.semana ? 'Empieza tu semana · Gratis' : '¿Te atreves? Gratis y sin registro'; let tc = 50; x.font = `800 ${tc}px ${TXT}`;
   while (x.measureText(cta).width > W - 360 && tc > 30) { tc -= 2; x.font = `800 ${tc}px ${TXT}`; }
   x.fillStyle = '#1B1640'; x.fillText(cta, W / 2, 1715 + tc * .35);
   x.fillStyle = '#F4F1EA'; x.font = `800 46px ${TXT}`; x.fillText(location.host || 'genesis.andresrendon.com', W / 2, 1860);
   return new Promise(ok => c.toBlob(ok, 'image/png'));
+}
+// Una semana seguida: pantalla de celebración, 50 talentos y tarjeta vertical para compartir
+function celebrarRacha7() {
+  const v = document.createElement('div'); v.className = 'carta-nueva'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Siete días seguidos');
+  const tu = AJ.nombre ? `, ${esc(AJ.nombre)}` : '';
+  v.innerHTML = `<div class="cn-caja r7"><div class="r7-llama" aria-hidden="true">🔥</div><p class="cn-tit">¡Una semana entera${tu}!</p><h2 class="r7-n">7 días seguidos</h2>
+    <div class="r7-dias" aria-hidden="true">${'<i>✓</i>'.repeat(7)}</div>
+    <p style="margin:0;font-weight:800;color:#FFD15C">🪙 +50 talentos para tu aldea</p>
+    <p class="pie" style="opacity:1;margin:0">Siete días abriendo la Biblia. Cuéntalo y anima a alguien a empezar.</p>
+    <button class="btn grande" id="r7-comp">📤 Compartir mi semana</button><button class="btn sec" id="r7-ok">Seguir</button></div>`;
+  document.body.appendChild(v); try { confeti(180); sonido('fin'); vibrar(60); } catch {}
+  v.querySelector('#r7-ok').onclick = () => v.remove();
+  v.querySelector('#r7-comp').onclick = () => compartirTarjeta('🔥 Llevo 7 días seguidos aprendiendo la Biblia en Lumbrera. ¿Te animas a empezar tu semana?', { modoRacha: true, semana: true, racha: 7, mejorAnio: mejorAnio(), puntos: E.xp, nombre: AJ.nombre || '' });
 }
 function compartirRacha() {
   const r = rachaViva();

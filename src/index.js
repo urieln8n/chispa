@@ -85,7 +85,7 @@ function paresMetrica(b) {
   // De dónde llega la gente: ?ref=yt-simeon, ig-…, tt-… (lista corta y controlada para no llenar la tabla)
   else if (b.e === 'ref') { if (typeof b.ref !== 'string' || !/^(yt|ig|tt|fb|qr|web)-[a-z0-9-]{1,24}$/.test(b.ref)) return null; sumar('ref_' + b.ref, true, true); }
   else if (b.e === 'embudo') {
-    if (!['bienvenida_vista', 'bienvenida_fin', 'primera_leccion', 'racha_2'].includes(b.paso)) return null;
+    if (!['bienvenida_vista', 'bienvenida_fin', 'primera_leccion', 'racha_2', 'vuelve_d1', 'racha_7'].includes(b.paso)) return null;
     sumar('emb_' + b.paso, true, true);
   } else if (b.e === 'perfil') {
     if (['instagram', 'tiktok', 'whatsapp', 'youtube', 'iglesia', 'amigo', 'google', 'otro'].includes(b.origen)) sumar('origen_' + b.origen, true, true);
