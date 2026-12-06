@@ -19,7 +19,8 @@
   #res{display:none;flex:1;overflow:auto}
   .hoja{flex:none !important}
   .globo{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#1B1640;font-weight:800;font-size:.8rem;padding:5px 10px;border-radius:12px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px rgba(27,22,64,.35)}
-  .gira{position:absolute;right:10px;top:10px;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(27,22,64,.7);color:#fff;font:inherit;font-weight:800;font-size:.8rem}
+  .cargando{position:absolute;inset:0;margin:0;display:grid;place-items:center;font-weight:800;color:#fff}
+  .gira{position:absolute;z-index:2;right:10px;top:10px;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(27,22,64,.7);color:#fff;font:inherit;font-weight:800;font-size:.8rem}
   .cab{padding:12px 16px 8px;display:flex;flex-direction:column;gap:9px}
   .cab .fila{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
   .cab a.volver{color:#E3E8FF;font-weight:800;font-size:.85rem;text-decoration:none;padding:6px 0}
@@ -165,8 +166,14 @@ function cazar() { di('La caza llegará pronto.'); }
 // Formas sencillas hechas por código, con luz que recorre el día y sombras reales. La lógica del juego no cambia.
 const FL = [[4.3, 6.4, 0xf7c6e0], [4.75, 7.5, 0xffe27a], [4.3, 8.6, 0xffffff], [4.7, 9.5, 0xf7c6e0], [3.6, 5.1, 0xffe27a], [4.6, 5.3, 0xffffff], [10.3, 6.3, 0xf7c6e0], [3.5, 4.8, 0xffffff], [10.4, 8.2, 0xffe27a], [4.5, 10.2, 0xf7c6e0]];
 let ESC = null;
-function crea3D(THREE) {
-  const caja0 = $('juego'), lienzo = document.createElement('canvas'); caja0.appendChild(lienzo);
+// Modelos: «Nature Kit» y «Fantasy Town Kit» de Kenney (kenney.nl) y «Farm Animals» de Quaternius (quaternius.com). Todo CC0.
+const MODELOS = ['tree_default', 'tree_oak', 'tree_detailed', 'tree_pineRoundA', 'tree_pineRoundC', 'tree_fat', 'crops_cornStageA', 'crops_cornStageB', 'crops_cornStageC', 'crops_cornStageD', 'crops_dirtDoubleRow', 'fence_simple', 'flower_redA', 'flower_yellowA', 'flower_purpleA', 'tent_detailedOpen', 'campfire_stones', 'canoe', 'rock_largeA', 'plant_bush', 'plant_bushLarge', 'grass_large', 'stump_round', 'log_stack', 't_wall', 't_wall-door', 't_wall-window-shutters', 't_wall-wood', 't_wall-wood-door', 't_wall-wood-window-shutters', 't_roof-high-point', 't_roof-point', 't_cart', 't_lantern', 'Cow', 'Horse'];
+async function crea3D(THREE) {
+  const caja0 = $('juego'), aviso = document.createElement('p'); aviso.className = 'cargando'; aviso.textContent = 'Preparando tu aldea…'; caja0.appendChild(aviso);
+  const MOD = {}, cargador = new THREE.GLTFLoader();
+  await Promise.all(MODELOS.map(n => cargador.loadAsync('/aldea-arte/m/' + n + '.glb').then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); MOD[n] = g; })));
+  aviso.remove();
+  const lienzo = document.createElement('canvas'); caja0.appendChild(lienzo);
   const globo = document.createElement('div'); globo.className = 'globo'; caja0.appendChild(globo);
   const R = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
   let calidad = 2; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -189,42 +196,48 @@ function crea3D(THREE) {
   const som = m => { m.castShadow = true; m.receiveShadow = true; return m; };
   const caja = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = som(new THREE.Mesh(GEO.caja, m)); o.scale.set(w, h, d); o.position.set(x, y, z); return o; };
   const cono = (r, h, m, lados = 6, x = 0, y = 0, z = 0) => { const o = som(new THREE.Mesh(GEO['c' + lados], m)); o.scale.set(r, h, r); o.position.set(x, y, z); return o; };
+  const pieza = (padre, n, x, z, o = {}) => { const g = MOD[n].scene.clone(); g.position.set(x, o.y || 0, z); g.rotation.y = o.ry || 0; g.scale.setScalar(o.s || 1); if (o.sy) g.scale.y = o.sy; padre.add(g); return g; };
   const grupo = (padre, x, z, ...hijos) => { const g = new THREE.Group(); g.position.set(x, 0, z); hijos.forEach(h => g.add(h)); padre.add(g); return g; };
   // Lo que no cambia: suelo, estanque y árboles
   const tx = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#7dc65a'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#74bc52'; x.fillRect(0, 0, 32, 32); x.fillRect(32, 32, 32, 32); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 20); t.magFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const suelo = new THREE.Mesh(new THREE.BoxGeometry(40, 1, 40), [M.tierra, M.tierra, new THREE.MeshStandardMaterial({ map: tx, roughness: 1 }), M.tierra, M.tierra, M.tierra]);
   suelo.position.set(5, -.5, 5); suelo.receiveShadow = true; S.add(suelo);
   const agua = caja(4, .06, 4, M.agua, 2, .03, 8); agua.castShadow = false; S.add(caja(4.5, .04, 4.5, M.arena, 2, .02, 8), agua);
-  [[8, 0], [9, 1], [7, 0], [9.5, -.2], [8.4, 1.6], [7.2, 1.2], [2.6, 4.2], [10.8, 2.2], [-2, 3], [-3.2, 5.5], [3, -2.5], [10.8, 6.8], [5.5, 11], [-1.2, 10.6], [-3, -1], [12, -1], [12.5, 4], [-4, 8.5], [2, 12.5], [9, 12.5], [12, 10], [-2.5, 12.5], [6, -3.5], [13, 7.5], [-5, 1], [15, 2], [14, 12], [-6, 12]].forEach(([x, z], n) => { const k = .8 + (n * 37 % 10) / 22; grupo(S, x + .5, z + .5, caja(.16 * k, .7 * k, .16 * k, M.tronco, 0, .35 * k, 0), cono(.62 * k, 1.1 * k, M.hoja, 6, 0, 1 * k, 0), cono(.46 * k, .95 * k, M.hoja2, 6, 0, 1.6 * k, 0)); });
+  const ARB = ['tree_default', 'tree_oak', 'tree_pineRoundA', 'tree_detailed', 'tree_pineRoundC', 'tree_fat'];
+  [[8, 0], [9, 1], [7, 0], [9.5, -.2], [8.4, 1.6], [7.2, 1.2], [2.6, 4.2], [10.8, 2.2], [-2, 3], [-3.2, 5.5], [3, -2.5], [10.8, 6.8], [5.5, 11], [-1.2, 10.6], [-3, -1], [12, -1], [12.5, 4], [-4, 8.5], [2, 12.5], [9, 12.5], [12, 10], [-2.5, 12.5], [6, -3.5], [13, 7.5], [-5, 1], [15, 2], [14, 12], [-6, 12], [-6, 6], [0, -4], [16, 8], [7, 14]].forEach(([x, z], n) => pieza(S, ARB[n % ARB.length], x + .5, z + .5, { s: 1.15 + (n * 37 % 10) / 20, ry: n * 1.7 }));
+  [['rock_largeA', 11.6, 4.6, .8], ['plant_bush', 3.4, 4.6, 1.4], ['plant_bushLarge', -.6, 5.2, 1.5], ['plant_bush', 10.6, 9.4, 1.3], ['grass_large', 4.6, 10.6, 1.4], ['grass_large', -1.4, 1.4, 1.4], ['grass_large', 11.2, 0.6, 1.4], ['stump_round', 6.4, 1.9, 1.1], ['log_stack', 7.3, 2.1, 1.1], ['plant_bushLarge', 5.6, -1.2, 1.5], ['grass_large', 1.2, 5.4, 1.3], ['rock_largeA', -1.8, 7.2, .6], ['canoe', 1.6, 8, 1.6]].forEach(([n, x, z, e], k) => pieza(S, n, x, z, { s: e, ry: k * 2.1, y: n === 'canoe' ? .08 : 0 }));
+  const farol = new THREE.PointLight(0xffc670, 0, 7, 1.6); farol.position.set(2.2, 1.5, 2.2); S.add(farol); pieza(S, 't_lantern', 2.2, 2.2, { s: .85 });
   const din = new THREE.Group(); S.add(din);
   let VIVOS = [], FLECHAS = [];
   const pata = (m, x, z, alto, g) => { const p = new THREE.Group(); p.position.set(x, alto, z); p.add(caja(g, alto, g, m, 0, -alto / 2, 0)); return p; };
   function animal(tipo, x0, color) {
     const g = new THREE.Group(), patas = [];
     if (tipo === 'gallina') { g.add(caja(.26, .2, .18, color, 0, .22, 0), caja(.12, .14, .12, color, .16, .36, 0), caja(.08, .04, .05, M.naranja, .25, .35, 0), caja(.05, .06, .03, M.cresta, .16, .45, 0), caja(.08, .12, .1, color, -.16, .3, 0)); [[.04, .05], [.04, -.05]].forEach(([x, z]) => { const p = pata(M.naranja, x, z, .12, .03); patas.push(p); g.add(p); }); }
-    if (tipo === 'vaca') { g.add(caja(.74, .36, .36, M.blanco, 0, .44, 0), caja(.24, .2, .37, M.negro, -.1, .5, 0), caja(.16, .14, .37, M.negro, .2, .4, 0), caja(.24, .24, .26, M.blanco, .46, .56, 0), caja(.08, .12, .2, M.rosa, .6, .5, 0), caja(.04, .1, .04, M.pared, .44, .72, .1), caja(.04, .1, .04, M.pared, .44, .72, -.1), caja(.14, .06, .14, M.rosa, -.08, .24, 0)); [[.26, .12], [.26, -.12], [-.26, .12], [-.26, -.12]].forEach(([x, z]) => { const p = pata(M.blanco, x, z, .28, .09); patas.push(p); g.add(p); }); }
-    if (tipo === 'caballo') { const cu = caja(.18, .42, .2, color, .38, .78, 0); cu.rotation.z = -.5; g.add(caja(.74, .32, .3, color, 0, .58, 0), cu, caja(.3, .16, .18, color, .56, .98, 0), caja(.06, .4, .1, M.crin, .3, .86, 0), caja(.06, .34, .08, M.crin, -.4, .5, 0)); [[.26, .1], [.26, -.1], [-.26, .1], [-.26, -.1]].forEach(([x, z]) => { const p = pata(color, x, z, .44, .08); patas.push(p); g.add(p); }); }
+    const mod = { vaca: ['Cow', .0012], caballo: ['Horse', .0013] }[tipo];
+    if (mod) { const c = THREE.clonaConHuesos(MOD[mod[0]].scene); c.scale.setScalar(mod[1]); c.rotation.y = Math.PI / 2; c.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (color && tipo === 'caballo') { o.material = (Array.isArray(o.material) ? o.material : [o.material]).map((m, k) => { const n = m.clone(); if (k === 0) n.color.copy(color.color); return n; }); } } }); g.add(c); const mx = new THREE.AnimationMixer(c), clip = n => MOD[mod[0]].animations.find(a => a.name.endsWith('|' + n)); g.userData = { mx, anda: mx.clipAction(clip('WalkSlow')), quieto: mx.clipAction(clip('Idle')) }; g.userData.quieto.play(); }
+    if (tipo === 'vaca0') { g.add(caja(.74, .36, .36, M.blanco, 0, .44, 0), caja(.24, .2, .37, M.negro, -.1, .5, 0), caja(.16, .14, .37, M.negro, .2, .4, 0), caja(.24, .24, .26, M.blanco, .46, .56, 0), caja(.08, .12, .2, M.rosa, .6, .5, 0), caja(.04, .1, .04, M.pared, .44, .72, .1), caja(.04, .1, .04, M.pared, .44, .72, -.1), caja(.14, .06, .14, M.rosa, -.08, .24, 0)); [[.26, .12], [.26, -.12], [-.26, .12], [-.26, -.12]].forEach(([x, z]) => { const p = pata(M.blanco, x, z, .28, .09); patas.push(p); g.add(p); }); }
+    if (tipo === 'caballo0') { const cu = caja(.18, .42, .2, color, .38, .78, 0); cu.rotation.z = -.5; g.add(caja(.74, .32, .3, color, 0, .58, 0), cu, caja(.3, .16, .18, color, .56, .98, 0), caja(.06, .4, .1, M.crin, .3, .86, 0), caja(.06, .34, .08, M.crin, -.4, .5, 0)); [[.26, .1], [.26, -.1], [-.26, .1], [-.26, -.1]].forEach(([x, z]) => { const p = pata(color, x, z, .44, .08); patas.push(p); g.add(p); }); }
     g.position.set(x0 + .5 + Math.random(), 0, 3.6 + Math.random() * 1.8); g.rotation.y = Math.random() * 6; din.add(g);
-    VIVOS.push({ g, patas, x0, t: Math.random() * 3, dest: null, vel: tipo === 'gallina' ? .5 : .32 });
+    VIVOS.push({ g, patas, x0, t: Math.random() * 3, dest: null, vel: tipo === 'gallina' ? .5 : .3, an: g.userData.mx ? g.userData : null, andando: false });
   }
-  const casa = (x, z, w, pared, teja, alto = 1) => { const t = cono(w * .86, .8, teja, 4, 0, alto + .4, 0); t.rotation.y = Math.PI / 4; grupo(din, x, z, caja(w, alto, w, pared, 0, alto / 2, 0), t, caja(.26, .5, .04, M.puerta, 0, .25, w / 2 + .01), caja(.22, .22, .04, M.ventana, w * .28, alto * .62, w / 2 + .01), caja(.04, .22, .22, M.ventana, w / 2 + .01, alto * .62, 0)); };
-  const valla = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l * 2); for (let k = 0; k <= n; k++) din.add(caja(.07, .5, .07, M.madera, x0 + (x1 - x0) * k / n, .25, z0 + (z1 - z0) * k / n)); [.2, .4].forEach(y => din.add(caja(x1 === x0 ? .04 : l, .05, z1 === z0 ? .04 : l, M.madera, (x0 + x1) / 2, y, (z0 + z1) / 2))); };
+  const casa = (x, z, e, madera, tejado) => { const g = new THREE.Group(), p = madera ? 't_wall-wood' : 't_wall'; g.position.set(x, 0, z); g.scale.setScalar(e); [[0, '-window-shutters'], [-Math.PI / 2, '-door'], [Math.PI, ''], [Math.PI / 2, '']].forEach(([ry, tipo]) => pieza(g, p + tipo, 0, 0, { ry })); pieza(g, tejado, 0, 0, { y: 1 }); din.add(g); };
+  const valla = (x0, n, z, ry) => { for (let k = 0; k < n; k++) pieza(din, 'fence_simple', ry % Math.PI ? x0 + .5 : x0 + k + .5, ry % Math.PI ? z + k + .5 : z + .5, { ry, sy: 1.5 }); };
   // El muñeco no se destruye al redibujar
   const YO = (() => { const g = new THREE.Group(), patas = [pata(M.piel, 0, .07, .2, .07), pata(M.piel, 0, -.07, .2, .07)], cab = som(new THREE.Mesh(GEO.bola, M.piel)); cab.scale.setScalar(.14); cab.position.set(0, .86, 0); g.add(cono(.2, .55, M.tunica, 6, 0, .47, 0), caja(.3, .05, .3, M.oro, 0, .42, 0), cab, caja(.26, .1, .26, M.pelo, 0, .96, 0), ...patas); S.add(g); return { g, patas, dest: null, fin: null, vel: 2.4, salto: 0 }; })();
   function sync() {
     din.clear(); VIVOS = []; FLECHAS = [];
     if (A.casa) { for (let j = 6; j <= 9; j++) din.add(caja(1, .03, 1, M.camino, 4.5, .015, j + .5)); for (let i = 5; i <= 9; i++) din.add(caja(1, .03, 1, M.camino, i + .5, .015, 6.5)); for (let i = 0; i <= 6; i++) din.add(caja(1, .03, 1, M.camino, i + .5, .015, 2.5)); for (let j = 3; j <= 5; j++) din.add(caja(1, .03, 1, M.camino, 2.5, .015, j + .5)); }
-    A.par.forEach((e, k) => { const x = 7 + (k % 2) * 2, z = 7.5 + Math.floor(k / 2); din.add(caja(1.94, .08, .94, M.tierra, x, .04, z)); if (!e) return; const h = [0, .22, .55, .95][Math.min(e, 3)]; for (let a = 0; a < 6; a++) for (let b = 0; b < 3; b++) { const px = x - .8 + a * .32, pz = z - .3 + b * .3; din.add(cono(.07 + h * .06, h, M.maiz, 5, px, .08 + h / 2, pz)); if (e >= 3) din.add(caja(.07, .2, .07, M.mazorca, px + .06, h * .62, pz)); } });
-    if (A.camp && !A.casa) { const t = cono(.8, 1, M.tela, 4, 0, .5, 0); t.rotation.y = Math.PI / 4; grupo(din, 1.1, 1.1, t, caja(.2, .08, .2, M.puerta, 1.1, .04, .9), cono(.1, .3, M.naranja, 5, 1.1, .2, .9)); }
-    if (A.casa) casa(1, 1, 1.3, M.pared, M.teja);
-    if (vecinos() >= 1) casa(3.2, .6, 1.15, M.pared, M.naranja);
-    if (vecinos() >= 2) casa(.6, 3.8, 1.15, M.pared, M.teja);
-    if (A.granero) casa(5.6, .9, 1.6, M.rojo, M.teja2, 1.25);
-    [['gallinero', 4], ['establo', 6], ['cuadra', 8]].filter(c => A[c[0]]).forEach(([, x]) => { valla(x, 3, x + 2, 3); valla(x, 6, x + 2, 6); valla(x, 3, x, 6); valla(x + 2, 3, x + 2, 6); });
+    A.par.forEach((e, k) => { const x = 7 + (k % 2) * 2, z = 7.5 + Math.floor(k / 2); pieza(din, 'crops_dirtDoubleRow', x - .5, z, { y: .05 }); pieza(din, 'crops_dirtDoubleRow', x + .5, z, { y: .05 }); if (!e) return; const m = ['crops_cornStageA', 'crops_cornStageB', 'crops_cornStageD'][Math.min(e, 3) - 1]; for (let a = 0; a < 6; a++) for (let b = 0; b < 2; b++) pieza(din, m, x - .82 + a * .33, z - .2 + b * .44, { s: .62, ry: a * 1.3 + b, y: .05 }); });
+    if (A.camp && !A.casa) { pieza(din, 'tent_detailedOpen', 1.1, 1.1, { s: 1.7, ry: -.6 }); pieza(din, 'campfire_stones', 2.3, 2, { s: 1.1 }); din.add(cono(.12, .32, M.naranja, 5, 2.3, .2, 2)); }
+    if (A.casa) casa(1, 1, 1.35, false, 't_roof-high-point');
+    if (vecinos() >= 1) casa(3.3, .6, 1.15, false, 't_roof-point');
+    if (vecinos() >= 2) casa(.6, 3.9, 1.15, true, 't_roof-high-point');
+    if (A.granero) { casa(5.6, .9, 1.7, true, 't_roof-point'); pieza(din, 't_cart', 7, 1.9, { s: .8, ry: .7 }); }
+    [['gallinero', 4], ['establo', 6], ['cuadra', 8]].filter(c => A[c[0]]).forEach(([, x]) => { valla(x, 2, 3, 0); valla(x, 2, 5, Math.PI); valla(x, 3, 3, Math.PI / 2); valla(x + 1, 3, 3, -Math.PI / 2); });
     for (let n = 0; n < Math.min(A.g || 0, 6); n++) animal('gallina', 4, n % 3 === 2 ? M.mazorca : M.blanco);
     for (let n = 0; n < Math.min(A.va || 0, 3); n++) animal('vaca', 6);
     for (let n = 0; n < Math.min(A.c || 0, 2); n++) animal('caballo', 8, n ? M.caballo2 : M.caballo);
-    FL.slice(0, A.flores || 0).forEach(([x, z, c]) => { const b = som(new THREE.Mesh(GEO.bola, mat(c))); b.scale.setScalar(.09); b.position.set(0, .3, 0); grupo(din, x, z, caja(.03, .28, .03, M.tallo, 0, .14, 0), b); });
+    FL.slice(0, A.flores || 0).forEach(([x, z], k) => pieza(din, ['flower_redA', 'flower_yellowA', 'flower_purpleA'][k % 3], x, z, { s: 1.6, ry: k }));
     if (A.camp) {
       const c = costeComida(), comer = animales() && !A.comido && A.grano >= c;
       const fl = (z, si) => { if (!si || A.z === z) return; const f = cono(.22, .4, M.oro, 4, ZONAS[z].p[0], 1.9, ZONAS[z].p[1]); f.rotation.x = Math.PI; f.castShadow = false; din.add(f); FLECHAS.push(f); };
@@ -254,10 +267,13 @@ function crea3D(THREE) {
     sol.intensity = .25 + dia * 2.1; sol.color.copy(C(0xffffff, 0xffa866, bajo));
     cielo.intensity = 1 + dia * .25; cielo.color.copy(C(0xdfeeff, 0x9aa6e8, 1 - dia));
     S.background = alto > 0 ? C(0xf2a878, 0x8fd0ff, Math.min(1, dia * 2.4)) : C(0xf2a878, 0x1b1640, Math.min(1, -alto * 3));
-    M.ventana.emissiveIntensity = alto < .14 ? 1.6 : 0;
+    M.ventana.emissiveIntensity = alto < .14 ? 1.6 : 0; farol.intensity = alto < .14 ? 9 : 0;
   }
+  const paso = (v, anda) => { if (!v.an || v.andando === anda) return; v.andando = anda; const a = anda ? v.an.anda : v.an.quieto, b = anda ? v.an.quieto : v.an.anda; a.reset().fadeIn(.3).play(); b.fadeOut(.3); };
   function mueve(v, dt, t) {
-    if (!v.dest) return v.patas.forEach(p => p.rotation.z *= .8);
+    if (v.an) v.an.mx.update(dt);
+    if (!v.dest) { paso(v, false); return v.patas.forEach(p => p.rotation.z *= .8); }
+    paso(v, true);
     const d = v.dest.clone().sub(v.g.position); d.y = 0; const l = d.length();
     if (l < .05) { v.dest = null; if (v.fin) { const f = v.fin; v.fin = null; f(); } return; }
     v.g.position.add(d.normalize().multiplyScalar(Math.min(l, v.vel * dt))); v.g.rotation.y = Math.atan2(-d.z, d.x);
@@ -385,7 +401,7 @@ function alLlegar() {
   if (FLOR_NUEVA) MSG = (MSG ? MSG + ' ' : '') + 'Ha brotado una flor nueva mientras no estabas. Vuelve mañana y saldrá otra.';
   pinta(); setTimeout(() => { SALTA = false; FLOR_NUEVA = false; }, 1500);
 }
-import('/aldea-arte/three.min.js').then(T => { ESC = crea3D(T); ESC.sync(); }).catch(() => { $('juego').insertAdjacentHTML('beforeend', '<p style="padding:16px">Este dispositivo no puede mostrar la aldea en 3D. <a href="aldea" style="color:#F2C46B">Abrir la versión sencilla</a></p>'); });
+import('/aldea-arte/three.min.js').then(T => crea3D(T)).then(e => { ESC = e; ESC.sync(); }).catch(() => { $('juego').insertAdjacentHTML('beforeend', '<p style="padding:16px">Este dispositivo no puede mostrar la aldea en 3D. <a href="aldea" style="color:#F2C46B">Abrir la versión sencilla</a></p>'); });
 addEventListener('pageshow', () => { leer(); alLlegar(); });
 </script>
 </body>
