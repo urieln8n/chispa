@@ -109,6 +109,9 @@ function pintar(d) {
   const sem = 'S:' + d.semana, mes = 'M:' + d.hoy.slice(0, 7);
   const act7 = suma7('activos'), vuelven = act7 ? Math.round(100 * suma7('en_racha') / act7) : 0, app7 = act7 ? Math.round(100 * suma7('desde_app') / act7) : 0;
 
+  // Retención del día 1: de quienes llegaron por primera vez en 7 días completos, cuántos abrieron la app al día siguiente
+  const nuevosD = dias.slice(-9, -2).reduce((a, x) => a + v(x, 'nuevos'), 0), vuelvenD = dias.slice(-8, -1).reduce((a, x) => a + v(x, 'emb_vuelve_d1'), 0);
+  const d1 = nuevosD ? Math.round(100 * vuelvenD / nuevosD) + '%' : '—';
   const tile = (valor, l, desc) => `<div class="tile"><div class="v">${valor}</div><div class="l">${l}</div><div class="d">${desc}</div></div>`;
   app.innerHTML = `<header><div><h1>📊 Estadísticas de Lumbrera</h1></div><a class="btn sec peq" href="/">Ir a la app</a></header>
     <p class="sub">Contadores anónimos (sin datos personales). Días y semanas en hora de España. Actualizado: ${new Date().toLocaleString('es-ES')}.</p>
@@ -117,6 +120,7 @@ function pintar(d) {
       ${tile(fmt(v(sem, 'activos')), 'Activos esta semana', 'Desde el lunes · ' + d.semana)}
       ${tile(fmt(v(mes, 'activos')), 'Activos este mes', d.hoy.slice(0, 7))}
       ${tile(fmt(suma7('nuevos')), 'Nuevos (7 días)', 'Total desde el inicio: ' + fmt(v('total', 'nuevos')))}
+      ${tile(d1, 'Vuelven al día siguiente', 'De ' + fmt(nuevosD) + ' que llegaron por primera vez en 7 días completos, ' + fmt(vuelvenD) + ' abrieron la app al día siguiente')}
       ${tile(vuelven + '%', 'Vuelven en racha', 'Aperturas de los últimos 7 días con racha de 2+ días · ' + fmt(d.avisos) + ' con avisos activados')}
       ${tile(fmt(suma7('lecciones')), 'Lecciones (7 días)', fmt(suma7('perfectas')) + ' perfectas · ' + fmt(suma7('repasos')) + ' repasos · ' + fmt(suma7('partidas_libres')) + ' partidas')}
       ${tile(fmt(suma7('grupo_partidas')), 'Partidas en grupo (7 días)', fmt(suma7('grupo_jugadores')) + ' personas jugando')}
@@ -149,7 +153,7 @@ function filas(items, max) {
   return `<div class="filas">${items.map(i => `<div class="fila"><span class="et">${esc(i.t)}</span><span class="pista"><i style="width:${max ? 100 * i.n / max : 0}%"></i></span><span class="val"><b>${fmt(i.n)}</b>${i.extra || ''}</span></div>`).join('')}</div>`;
 }
 function embudo(dias, v) {
-  const pasos = [['emb_bienvenida_vista', 'Llegan por primera vez'], ['emb_bienvenida_fin', 'Completan la bienvenida'], ['emb_primera_leccion', 'Terminan su 1ª lección'], ['emb_racha_2', 'Vuelven al día siguiente']];
+  const pasos = [['emb_bienvenida_vista', 'Llegan por primera vez'], ['emb_bienvenida_fin', 'Completan la bienvenida'], ['emb_primera_leccion', 'Terminan su 1ª lección'], ['emb_vuelve_d1', 'Abren la app al día siguiente'], ['emb_racha_2', 'Hacen lección dos días seguidos'], ['emb_racha_7', 'Llegan a 7 días seguidos']];
   const ns = pasos.map(([k]) => suma30(dias, v, k)), base = ns[0] || 0;
   return filas(pasos.map(([, t], i) => ({ t, n: ns[i], extra: base && i ? ` · ${Math.round(100 * ns[i] / base)}%` : '' })), Math.max(...ns));
 }
