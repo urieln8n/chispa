@@ -808,7 +808,7 @@ async function inicio() {
     <h2 class="sec-t">${ic('libro', 20)} Elige un libro</h2>
     <div class="libros solo compactos">${cat.libros.map(tarjeta).join('')}</div>
     <button class="coleccion-entrada" id="b-pj-inicio"><span class="ce-ico" aria-hidden="true">${temporadaNavidad() ? '🎄' : '🧑‍🤝‍🧑'}</span><span class="ce-txt"><b>${temporadaNavidad() ? 'Personajes de la Navidad' : 'Aprende por personajes'}</b><span>${temporadaNavidad() ? 'Simeón, María, José, los magos… 10 preguntas de cada uno' : 'Una lección de 10 preguntas sobre cada personaje'}</span></span><span aria-hidden="true">→</span></button>
-    <a class="coleccion-entrada" href="aldea" style="text-decoration:none"><span class="ce-txt"><b>Tu aldea</b><span>Siembra y cuida tus animales con los talentos que ganas aprendiendo</span></span><span aria-hidden="true">→</span></a>
+    <a class="coleccion-entrada" href="aldea-3d" style="text-decoration:none"><span class="ce-txt"><b>Tu aldea</b><span>Siembra y cuida tus animales con los talentos que ganas aprendiendo</span></span><span aria-hidden="true">→</span></a>
     ${E.bv && E.bv.motivo === 'grupo' ? `<div class="lider-t"><b>👥 Para tu grupo</b><span class="pie" style="opacity:1">Partidas con PIN en la pantalla y liga semanal de tu grupo.</span><div class="dos-btn"><button class="btn peq" id="b-lider-partida">Crear partida</button><a class="btn sec peq" href="lider">Panel del líder</a></div></div>` : ''}
     <div id="hueco-inst">${bloqueInstalar(false)}</div>
     <details class="mas-inicio" id="mas"><summary>Más: racha, misiones, liga y partida a tu medida</summary>
@@ -1512,7 +1512,7 @@ function terminar() {
     <div class="cajas"><div class="caja-f"><b>+${total}</b>puntos</div><div class="caja-f"><b>${precision}%</b>aciertos</div><div class="caja-f"><b>🔥 ${rachaViva()}</b>${rachaViva() === 1 ? 'día' : 'días'}</div></div>
     ${subioRacha ? `<p style="margin:0;font-weight:800;color:#FF9A4D">${rachaViva() === 1 ? '¡Empiezas tu racha! Vuelve mañana para seguir.' : '¡Tu racha sigue viva!'}</p>` : ''}
     ${LEC.errores ? `<p class="pie" style="opacity:1;margin:0">Las preguntas que fallaste quedan guardadas para repasarlas.</p>` : ''}
-    <p style="margin:0;font-weight:800;color:#FFD15C">🪙 +${talentosLec} talentos${LEC.mejorCombo >= 3 ? ` · 🔥 mejor combo: ${LEC.mejorCombo}` : ''}<a href="aldea" style="display:block;color:#FFD15C;font-size:.9rem;margin-top:.2rem">Gástalos en tu aldea →</a></p>
+    <p style="margin:0;font-weight:800;color:#FFD15C">🪙 +${talentosLec} talentos${LEC.mejorCombo >= 3 ? ` · 🔥 mejor combo: ${LEC.mejorCombo}` : ''}<a href="aldea-3d" style="display:block;color:#FFD15C;font-size:.9rem;margin-top:.2rem">Gástalos en tu aldea →</a></p>
     <button class="btn grande" id="b-fin">Continuar</button>
     <button class="btn sec grande" id="b-compartir-fin">📤 Compartir</button></div>`;
   E.talentos = (E.talentos || 0) + talentosLec; guardarE();
