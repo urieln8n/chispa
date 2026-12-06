@@ -91,6 +91,13 @@
   .libros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .libros.solo{grid-template-columns:1fr 1fr;margin-top:1.4rem}
   .libros.solo .libro{padding:1.1rem;font-size:1.15rem}
+  .libros.solo.compactos{grid-template-columns:repeat(4,1fr);gap:6px;margin-top:0}
+  .libros.solo.compactos .libro{padding:.5rem .2rem;font-size:.9rem;min-height:0;border-radius:12px;gap:.3rem}
+  .libros.solo.compactos .libro small{display:none}
+  .libros.solo.compactos .libro.on{background:var(--noche2);color:var(--texto);border:2px solid var(--ambar);box-shadow:none}
+  .libros.solo.compactos .libro .barra{height:4px;background:rgba(255,255,255,.18)}.libros.solo.compactos .libro .barra i{background:var(--ambar)}
+  .tema-claro .libros.solo.compactos .libro.on{background:#fff}.tema-claro .libros.solo.compactos .libro .barra{background:#E9E0CC}
+  @media(max-width:340px){.libros.solo.compactos{grid-template-columns:repeat(3,1fr)}}
   .libro{border:0;border-radius:16px;padding:.8rem .5rem;background:#241E52;color:#7E76AE;font-weight:800;font-size:.88rem;text-align:center;cursor:default;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem}
   .libro small{font-weight:600;font-size:.7rem;opacity:.9}
   .libro.on{background:var(--ambar);color:var(--noche);cursor:pointer;box-shadow:0 4px 0 #a9802f}
@@ -754,7 +761,7 @@ async function inicio() {
     <div id="reto"></div>
     ${totalFallos ? `<div class="repaso"><div><b>Repasa tus fallos</b><div class="pie" style="opacity:1">${totalFallos} pregunta${totalFallos === 1 ? '' : 's'} para afianzar</div></div><button class="btn peq" id="b-rep">Repasar</button></div>` : ''}
     <h2 class="sec-t">📖 Elige un libro</h2>
-    <div class="libros solo">${cat.libros.map(tarjeta).join('')}</div>
+    <div class="libros solo compactos">${cat.libros.map(tarjeta).join('')}</div>
     <button class="coleccion-entrada" id="b-pj-inicio"><span class="ce-ico" aria-hidden="true">${temporadaNavidad() ? '🎄' : '🧑‍🤝‍🧑'}</span><span class="ce-txt"><b>${temporadaNavidad() ? 'Personajes de la Navidad' : 'Aprende por personajes'}</b><span>${temporadaNavidad() ? 'Simeón, María, José, los magos… 10 preguntas de cada uno' : 'Una lección de 10 preguntas sobre cada personaje'}</span></span><span aria-hidden="true">→</span></button>
     ${E.bv && E.bv.motivo === 'grupo' ? `<div class="lider-t"><b>👥 Para tu grupo</b><span class="pie" style="opacity:1">Partidas con PIN en la pantalla y liga semanal de tu grupo.</span><div class="dos-btn"><button class="btn peq" id="b-lider-partida">Crear partida</button><a class="btn sec peq" href="lider">Panel del líder</a></div></div>` : ''}
     <div id="hueco-inst">${bloqueInstalar(false)}</div>
