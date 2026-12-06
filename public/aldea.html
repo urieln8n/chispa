@@ -51,6 +51,9 @@
   button{font:inherit;cursor:pointer}
   .b{min-height:64px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-weight:800;font-size:.9rem;padding:6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
   .b small{font-weight:600;font-size:.72rem;color:#D9D4F2}
+  .gana{text-decoration:none;margin:8px 0;min-height:56px;text-align:center}
+  .nota-tal{margin:10px 2px 0;font-size:.82rem;font-weight:600;color:#D9D4F2;line-height:1.35;text-align:center}
+  button.chip{font:inherit;color:inherit;text-align:left;cursor:pointer}
   .b.oro{border:0;background:#F2C46B;color:#1B1640;box-shadow:0 3px 0 #a9802f}.b.oro small{color:#3A2F10}
   .b svg{width:30px;height:30px;display:block;margin-bottom:2px}
   .b.si{background:#23803F;border-color:#49B36A;color:#fff}.b.si small{color:#E2F6E7}
@@ -101,6 +104,7 @@ const vecinos = () => A.casa ? (A.dado >= 12 ? 2 : A.dado >= 6 ? 1 : 0) : 0;
 const ref = (t, q) => `<a href="https://www.biblegateway.com/passage/?search=${encodeURIComponent(q || t)}&version=RVR1960" target="_blank" rel="noopener">${t}</a>`;
 function pagar(n) { leer(); if (tal() < n) { MSG = `Te faltan ${n - tal()} talentos. <a href="aprender">Juega una lección</a> y vuelve con ellos.`; return false; } E.talentos = tal() - n; return true; }
 
+const COMO_TAL = 'Aquí todo se construye con talentos, y los talentos se ganan aprendiendo: 5 por cada lección y 10 si no fallas ninguna.';
 // ---------- Acciones ----------
 function acampar() { medirUna('campamento'); A.camp = true; A.z = 'casa'; A.regalo = hoyISO(); MSG = 'Ya tienes un sitio donde empezar. Ahora ara tu primera parcela.'; guardar(); pinta(); }
 function sembrar() { if (!A.par.length) return di('Primero ara una parcela en «Construir».'); const k = A.par.indexOf(0); if (k < 0) return di('No quedan parcelas libres. Espera a cosechar o ara otra.'); if (!pagar(PRECIO.semilla)) return pinta(); A.par[k] = 1; A.w.semb++; MSG = 'Sembrado. El maíz tarda 3 días: lo que siembras es lo que recoges.'; guardar(); pinta(); }
@@ -272,18 +276,21 @@ function pinta() {
   const d7 = A.dia === 7 && !A.trabaja7, c = costeComida(), n = listas(), hs = hitos(), hechos = hs.filter(x => x[1]).length;
   const dias = Array.from({ length: 7 }, (_, k) => `<i class="${k + 1 < A.dia ? 'h' : k + 1 === A.dia ? 'a' : k === 6 ? 'd' : ''}"></i>`).join('');
   const tarea = MSG || (d7 ? 'Es el séptimo día. Has trabajado seis: hoy toca descansar, tú, tus animales y tu tierra.' : !A.camp ? (BOCA ? BOCA + ' ' : '') + 'Este terreno es tuyo y está vacío. Todo lo que veas aquí lo habrás levantado tú, poco a poco.' : !A.par.length ? 'Toca el campo y tu muñeco irá hasta allí para arar la primera parcela.' : !A.comido && animales() ? 'Tus animales tienen hambre. Toca su corral para ir a darles de comer.' : n ? 'El maíz está maduro. Toca el campo para ir a cosecharlo.' : A.par.includes(0) ? 'Tienes una parcela libre. Toca el campo para sembrarla.' : 'Toca cualquier sitio del terreno y tu muñeco irá hasta allí.');
+  const minimo = !A.par.length ? PRECIO.parcela : A.par.includes(0) ? PRECIO.semilla : Math.min(...Object.keys(OBRAS).filter(q => OBRAS[q].ok() && !(OBRAS[q].pide && !A[OBRAS[q].pide])).map(q => PRECIO[q]), 99);
+  const sinTal = A.camp && !d7 && tal() < minimo;
+  const gana = sinTal ? `<a class="b oro gana" href="aprender">Gana talentos: juega una lección<small>Te faltan ${minimo - tal()} para lo siguiente · 5 por lección, 10 si no fallas</small></a>` : '';
   APP.innerHTML = `<header class="cab">
     <div class="fila"><a class="volver" href="aprender">‹ Lumbrera</a><span class="cuando">Semana ${A.sem} · Día ${A.dia}</span></div>
     <h1>Tu aldea</h1>
     <div class="avance"><span>${etapa(hechos)}</span><div class="barra"><i style="width:${100 * hechos / hs.length}%"></i></div><span>${hechos} de ${hs.length}</span></div>
     <div style="font-size:.78rem;font-weight:600;color:#E3E8FF">${racha() ? `Racha de ${racha()} ${racha() === 1 ? 'día' : 'días'}${bonoRacha() ? ` · cosecha +${bonoRacha()} por parcela` : ' · a los 3 días tu cosecha rinde más'}` : `<a href="aprender" style="color:#F2C46B;font-weight:800">Aprende hoy</a> para empezar una racha: tu cosecha rendirá más`}</div>
     <div class="dias" aria-hidden="true">${dias}</div>
-    <div class="chips"><div class="chip tal"><span>Talentos</span><b>${tal()}</b></div><div class="chip"><span>Grano</span><b>${A.grano}<span style="font-size:.7rem;font-weight:600"> / ${tope()}</span></b></div><div class="chip"><span>Huevos</span><b>${A.huevos}</b></div><div class="chip"><span>Leche</span><b>${A.leche}</b></div></div>
+    <div class="chips"><button class="chip tal" data-a="talentos" aria-label="Talentos: ${tal()}. Toca para saber cómo se ganan"><span>Talentos ⓘ</span><b>${tal()}</b></button><div class="chip"><span>Grano</span><b>${A.grano}<span style="font-size:.7rem;font-weight:600"> / ${tope()}</span></b></div><div class="chip"><span>Huevos</span><b>${A.huevos}</b></div><div class="chip"><span>Leche</span><b>${A.leche}</b></div></div>
   </header>${escena()}
   <section class="hoja">
-    <div class="tarea" aria-live="polite"><small>${d7 ? 'DÍA DE DESCANSO' : !A.camp ? 'HOY' : (ZONAS[A.z || 'casa'] || { t: 'EL PRADO' }).t}</small>${tarea}</div>
+    <div class="tarea" aria-live="polite"><small>${d7 ? 'DÍA DE DESCANSO' : !A.camp ? 'HOY' : (ZONAS[A.z || 'casa'] || { t: 'EL PRADO' }).t}</small>${tarea}</div>${gana}
     ${d7 ? `<div class="acc"><button class="b oro ancho" data-a="descansar">Descansar hoy<small>La tierra dará más la semana que viene</small></button><button class="b ancho" data-a="trabajar7">Trabajar igualmente</button></div>`
-    : !A.camp ? `<div class="acc"><button class="b oro ancho" data-a="acampar">Levantar tu campamento<small>Gratis: es tu primer paso</small></button></div>`
+    : !A.camp ? `<div class="acc"><button class="b oro ancho" data-a="acampar">Levantar tu campamento<small>Gratis: es tu primer paso</small></button></div><p class="nota-tal">${COMO_TAL}</p>`
     : TIENDA ? `<div class="tienda">${Object.keys(OBRAS).filter(q => OBRAS[q].ok()).map(q => { const o = OBRAS[q], falta = o.pide && !A[o.pide]; return boton('data-c', q, o.t, falta ? 'Falta ' + (o.pide === 'cuadra' ? 'la cuadra' : 'el ' + o.pide) : PRECIO[q] + ' talentos', !falta && tal() >= PRECIO[q]); }).join('')}</div><div class="acc"><button class="b ancho" data-a="tienda" style="min-height:48px">Volver</button></div>`
     : `<div class="acc tres">${porSitio(c, n)}</div>`}
   </section>`;
@@ -308,7 +315,7 @@ function resumen() {
     <p style="text-align:center;font-size:.8rem"><a href="aprender" style="color:#F2C46B;font-weight:800">Ganar más talentos aprendiendo</a></p>
   </section>`;
 }
-const ACC = { pescar, cazar, acampar, sembrar, alimentar, cosechar, compartir, finDia, descansar, trabajar7, nuevaSemana, tienda: () => { TIENDA = !TIENDA; pinta(); } };
+const ACC = { talentos: () => di(COMO_TAL + ' <a href="aprender">Jugar una lección</a>'), pescar, cazar, acampar, sembrar, alimentar, cosechar, compartir, finDia, descansar, trabajar7, nuevaSemana, tienda: () => { TIENDA = !TIENDA; pinta(); } };
 APP.addEventListener('click', e => {
   const svg = e.target.closest('svg.escena');
   if (svg) { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()), u = (q.x - OX) / W, w = (q.y - OY) / H; return irA((w + u) / 2, (w - u) / 2); }
