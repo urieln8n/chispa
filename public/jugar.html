@@ -98,8 +98,8 @@ let socket = null;
 let PIN = '', yo = null, tick = null;
 const qs = new URLSearchParams(location.search);
 // Lumbrera: crear partida = la sección de grupo de la app; Pulsazo: el panel
-const crear = () => MARCA.id === 'fe' ? 'aprender#grupo' : 'panel';
-const pieLumbrera = () => { if (MARCA.id === 'fe') $('#pie-pin').innerHTML = '<a href="aprender#grupo">Crear una partida</a> · <a href="./">← Volver a Lumbrera</a>'; };
+const crear = () => MARCA.id === 'fe' ? 'aprender#grupo' : MARCA.id === 'cena' ? './' : 'panel';
+const pieLumbrera = () => { if (MARCA.id === 'cena') $('#pie-pin').innerHTML = '<a href="./">← Volver a la cena</a>'; if (MARCA.id === 'fe') $('#pie-pin').innerHTML = '<a href="aprender#grupo">Crear una partida</a> · <a href="./">← Volver a Lumbrera</a>'; };
 pieLumbrera(); setTimeout(pieLumbrera, 1500);
 
 function ver(id) { ['v-pin', 'v-apodo', 'v-juego'].forEach(v => $('#' + v).classList.toggle('oculto', v !== id)); }
@@ -181,8 +181,8 @@ function esperar() {
   const enlace = new URL(BASE + 'jugar?pin=' + PIN, location.href).href;
   const soyAnfitrion = !!claveDeEstaPartida();
   area(`<div class="pop" style="display:grid;gap:.8rem;justify-items:center;max-width:420px"><div class="grande">🎉</div><h2>¡Estás dentro!</h2><p style="margin:0">${soyAnfitrion ? 'Cuando estéis todos, pulsa «Empezar la partida» abajo. Las preguntas salen aquí.' : 'En cuanto quien creó la partida pulse «Empezar», aquí salen las preguntas.'}</p>
-    <p class="pie" style="opacity:1;font-weight:800;margin:.6rem 0 0">¿Quieres que juegue alguien más?</p>
-    ${barraCompartir(`🎮 ¡Únete a la partida de ${MARCA.nombre}! PIN ${PIN}:`, enlace, 'Invitar')}</div>`);
+    ${MARCA.id === 'cena' ? '' : `<p class="pie" style="opacity:1;font-weight:800;margin:.6rem 0 0">¿Quieres que juegue alguien más?</p>
+    ${barraCompartir(`🎮 ¡Únete a la partida de ${MARCA.nombre}! PIN ${PIN}:`, enlace, 'Invitar')}`}</div>`);
 }
 function mostrarPregunta(p) {
   clearInterval(tick);
@@ -215,7 +215,7 @@ let PUESTO_ANT = 0;
 function mostrarResultado(r) {
   $('#mis-pts').textContent = r.puntos;
   const cls = !r.respondio ? 'res-nada' : r.acierto ? 'res-ok' : 'res-mal';
-  const tit = !r.respondio ? 'Se acabó el tiempo' : r.acierto ? (MARCA.id === 'fe' ? '¡Correcto!' : '¡Chispazo!') : '¡Casi!';
+  const tit = !r.respondio ? 'Se acabó el tiempo' : r.acierto ? (MARCA.id === 'chispa' ? '¡Chispazo!' : '¡Correcto!') : '¡Casi!';
   const ico = !r.respondio ? '⌛' : r.acierto ? '✔' : '✖';
   const racha = r.racha >= 2 ? `<p class="burbuja">🔥 Racha de ${r.racha}</p>` : '';
   const T = r.total || 0, pts = n => `<b>${n}</b> ${n === 1 ? 'punto' : 'puntos'}`;
@@ -256,8 +256,8 @@ function mostrarFinal(f) {
   area(`<div style="display:flex;flex-direction:column;align-items:center;gap:.7rem;max-width:440px;width:100%">
     ${(f.podio || []).length ? `<h2 style="margin:0">🏆 Podio</h2><div class="podio-m${quieto}">${esc2(b, 'e2', 2)}${esc2(a, 'e1', 1)}${esc2(c, 'e3', 3)}</div>` : ''}
     <div class="mi-final${quieto}"><div class="grande">${med}</div><h2 style="margin:0">${tit}</h2>${f.puesto <= 3 ? `<p style="margin:0">de ${f.total} ${f.total === 1 ? 'jugador' : 'jugadores'}</p>` : ''}<p class="burbuja" style="display:inline-block;margin:.3rem 0 0">${f.puntos} puntos</p></div>
-    <div class="fin-btns"><a class="btn" href="${crear()}">🔁 Crear otra partida</a><a class="btn sec" href="./">← Volver a ${esc(MARCA.nombre)}</a></div>
-    ${barraCompartir(`${med} He quedado ${f.puesto}.º de ${f.total} con ${f.puntos} puntos en «${$('#titulo-partida').textContent}» (${MARCA.nombre}). ¿Te atreves?`, new URL(BASE, location.href).href, 'Compartir mi resultado')}
+    <div class="fin-btns">${MARCA.id === 'cena' ? '' : `<a class="btn" href="${crear()}">🔁 Crear otra partida</a>`}<a class="btn sec" href="./">← Volver a ${esc(MARCA.nombre)}</a></div>
+    ${MARCA.id === 'cena' ? '' : barraCompartir(`${med} He quedado ${f.puesto}.º de ${f.total} con ${f.puntos} puntos en «${$('#titulo-partida').textContent}» (${MARCA.nombre}). ¿Te atreves?`, new URL(BASE, location.href).href, 'Compartir mi resultado')}
     ${f.cierre ? `<div class="reflexion"><div class="cita">${esc(f.cierre.titulo || 'Para terminar')}</div><p style="font-size:1rem">${esc(f.cierre.texto)}</p>${f.cierre.cita ? `<p style="color:var(--ambar);font-weight:800;font-size:.95rem">${esc(f.cierre.cita)}</p>` : ''}</div>
       ${f.cierre.contacto ? `<div style="display:grid;gap:.5rem;width:100%"><button class="btn" id="b-saber">Quiero saber más</button><button class="btn sec" id="b-orar">Pedir oración</button></div><div id="form-contacto" style="width:100%"></div>` : ''}` : '<p>¡Gracias por jugar!</p>'}</div>`);
   $('#area').style.justifyContent = 'flex-start';
@@ -287,7 +287,7 @@ socket.on('jugador:pregunta', mostrarPregunta);
 socket.on('jugador:resultado', mostrarResultado);
 socket.on('jugador:final', mostrarFinal);
 socket.on('jugador:expulsado', () => { olvidar(); yo = null; socket.close(); ver('v-juego'); area('<h2>El presentador te ha sacado de la partida</h2>'); });
-socket.on('jugador:cerrada', () => { socket.close(); area(`<h2>La partida ha terminado</h2><div class="fin-btns" style="max-width:360px"><a class="btn" href="${crear()}">🔁 Crear otra partida</a><a class="btn sec" href="./">← Volver a ${esc(MARCA.nombre)}</a></div>`); });
+socket.on('jugador:cerrada', () => { socket.close(); area(`<h2>La partida ha terminado</h2><div class="fin-btns" style="max-width:360px">${MARCA.id === 'cena' ? '' : `<a class="btn" href="${crear()}">🔁 Crear otra partida</a>`}<a class="btn sec" href="./">← Volver a ${esc(MARCA.nombre)}</a></div>`); });
 // Reconexión automática: al volver la conexión, recupera tu sitio y tus puntos
 socket.on('connect', () => { if (yo) entrar(null, yo.token); });
 socket.on('disconnect', () => aviso('Conexión perdida… reconectando'));

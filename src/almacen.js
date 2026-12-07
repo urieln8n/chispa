@@ -71,6 +71,9 @@ export class Almacen extends DurableObject {
   async copiaLeer(codigo) { return this.copiaTabla().exec('SELECT datos, actualizado FROM copias WHERE codigo = ?', codigo).toArray()[0] || null; }
 
   // ---- Informes ----
+  // Cena de Navidad: la partida abierta ahora mismo
+  async cenaPoner(v) { await this.ctx.storage.put('cena', v); }
+  async cenaLeer() { return (await this.ctx.storage.get('cena')) || null; }
   async guardarInforme(inf) { await this.ctx.storage.put('inf:' + inf.pin, inf); }
   async leerInforme(pin) { return (await this.ctx.storage.get('inf:' + pin)) || null; }
 

@@ -10,17 +10,19 @@ const NOMBRES_FORMA = ['estrella', 'rayo', 'luna', 'corazón'];
 // ---- Marca (Chispa o Lumbrera): el mismo motor con dos nombres ----
 const LOGOS = {
   chispa: '<svg class="chispa" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#FFB020"/><path d="M18 5 9 18h6l-2 9 10-13h-6z" fill="#0F1B2D"/></svg>',
+  cena: '<svg class="chispa" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#C42B32"/><path d="M16 5l2.9 7 7.6.6-5.8 5 1.8 7.4L16 21l-6.5 4 1.8-7.4-5.8-5 7.6-.6z" fill="#EBC76B"/></svg>',
   fe: '<svg class="chispa" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#F2C46B"/><path d="M16 6c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C11 12.5 13 10 16 6z" fill="#1B1640"/><path d="M9 22h14l-1.5 4h-11z" fill="#1B1640"/></svg>'
 };
 let MARCA = { id: 'chispa', nombre: 'Pulsazo', tema: 'chispa', lema: '' };
 try { const m = JSON.parse(localStorage.getItem('chispa-marca') || 'null'); if (m && m.id && m.nombre !== 'Chispa') MARCA = m; } catch {}
-const lemaVisible = () => MARCA.id === 'fe' ? (MARCA.lema || '') : '';
+const lemaVisible = () => MARCA.id === 'fe' || MARCA.id === 'cena' ? (MARCA.lema || '') : '';
 function marca() { return `<a class="marca" href="${BASE}" aria-label="${esc(MARCA.nombre)} · inicio"><span class="marca-logo">${LOGOS[MARCA.id] || LOGOS.chispa}</span><span class="marca-txt"><span class="marca-nombre">${esc(MARCA.nombre)}</span><span class="marca-lema">${esc(lemaVisible())}</span></span></a>`; }
 function aplicarMarca() {
   document.querySelectorAll('.marca-logo').forEach(e => e.innerHTML = LOGOS[MARCA.id] || LOGOS.chispa);
   document.querySelectorAll('.marca-nombre').forEach(e => e.textContent = MARCA.nombre);
   document.querySelectorAll('.marca-lema').forEach(e => e.textContent = lemaVisible());
   document.title = document.title.replace(/^(Chispa|Pulsazo|Lumbrera)/, MARCA.nombre);
+  if (MARCA.tema === 'cena') document.body.classList.add('tema-cena');
   document.documentElement.dataset.marca = MARCA.id;
   if (MARCA.tema === 'fe' && !document.body.classList.contains('tema-navidad')) document.body.classList.add('tema-fe');
   const cr = document.getElementById('creditos'); if (cr) cr.textContent = MARCA.creditos || '';

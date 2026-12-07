@@ -100,3 +100,20 @@ body.tema-fe .res-mal{background:linear-gradient(160deg,#A8435A,#6B2A3D)}
 body.tema-fe .res-nada{background:linear-gradient(160deg,#3A3270,#241E52)}
 body.tema-fe .rank div{border-color:rgba(255,255,255,.1);border-radius:18px}
 body.tema-fe.tema-claro .btn.sec{background:#fff;border-color:#E3D6BC}
+
+/* ---------- Tema Cena de Navidad (rojo, oro y verde pino, como la invitación) ---------- */
+body.tema-cena{--tit:'Fraunces','Baloo 2',Georgia,serif;--ambar:#EBC76B;--noche:#0E2A20;--noche2:#143628;--noche3:#1E4A37;--suave:#C4D6C4;--texto:#FBF3E0;
+  --coral:#C42B32;--turquesa:#1F8A57;--violeta:#2F5D8C;--oro:#EBC76B;
+  background:radial-gradient(900px 520px at 50% -14%,rgba(235,199,107,.30) 0%,transparent 62%),radial-gradient(700px 480px at 110% 105%,rgba(196,43,50,.34) 0%,transparent 60%),radial-gradient(700px 480px at -10% 105%,rgba(31,138,87,.30) 0%,transparent 60%),#0E2A20}
+body.tema-cena .btn{background:linear-gradient(180deg,#F3D686,#D9A93F);color:#3A1A0C;box-shadow:0 8px 18px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.45);border-radius:16px}
+body.tema-cena .btn:active{transform:scale(.97)}
+body.tema-cena .btn.sec{background:rgba(255,255,255,.08);color:var(--texto);border:1px solid rgba(235,199,107,.35);box-shadow:none}
+body.tema-cena .btn.wa{background:#1FA855;color:#fff}
+body.tema-cena .tarjeta{background:rgba(20,54,40,.88);border-color:rgba(235,199,107,.3)}
+body.tema-cena .opcion{box-shadow:0 10px 22px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.22);text-shadow:none;border-radius:20px}
+body.tema-cena .op-3.opcion{color:#3A1A0C}
+body.tema-cena .res-ok{background:linear-gradient(160deg,#1F8A57,#0F5234)}
+body.tema-cena .res-mal{background:linear-gradient(160deg,#B3262D,#6E1419)}
+body.tema-cena .res-nada{background:linear-gradient(160deg,#3B4A42,#1E2B25)}
+body.tema-cena .marca-nombre{color:var(--ambar)}
+body.tema-cena #mando{background:rgba(10,32,24,.97)!important;border-top-color:rgba(235,199,107,.35)!important}

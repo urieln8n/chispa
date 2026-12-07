@@ -33,6 +33,19 @@
       // Cambio de dominio: DOMINIO_NUEVO vacío = apagado. El día del cambio lo rellena scripts/cambiar-dominio.sh
       "vars": { "MARCA": "fe", "MAX_PLAYERS": "500", "AI_DAILY_LIMIT": "50", "ANTHROPIC_MODEL": "claude-sonnet-5-5", "DOMINIO_ANTIGUO": "genesis.andresrendon.com", "DOMINIO_NUEVO": "" }
     },
+    // Cena de Navidad del equipo de Evangelismo (21 dic 2026): el mismo motor de partidas en grupo, todo desde el móvil.
+    // A mano: npx wrangler deploy --env cena   (la clave del anfitrión es CENA_CLAVE)
+    "cena": {
+      "name": "cena-navidad",
+      "assets": { "directory": "./public", "binding": "ASSETS", "html_handling": "auto-trailing-slash", "not_found_handling": "none", "run_worker_first": true },
+      "durable_objects": {
+        "bindings": [
+          { "name": "JUEGO", "class_name": "Juego" },
+          { "name": "ALMACEN", "class_name": "Almacen" }
+        ]
+      },
+      "vars": { "MARCA": "cena", "MAX_PLAYERS": "80", "CENA_CLAVE": "pastores" }
+    },
     // Tercera marca con el mismo motor: «Fiestón» (juegos de fiesta: la tele es el tablero, el móvil el mando). A mano: npx wrangler deploy --env fiesta
     "fiesta": {
       "name": "fieston",

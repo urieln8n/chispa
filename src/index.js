@@ -5,6 +5,7 @@ import { semanaLiga, diaLiga, jugadorDe, apodoValido, grupoValido, LIGA_MAX_ENVI
 import { endpointValido, horaValida, zonaValida } from './push.js';
 import { montarRondas, limpiarExtra, PACKS } from './fiesta-packs.js';
 import { permisos, crearPago, canjearPago, PLANES } from './fiesta-pagos.js';
+import { CENA } from './cena-preguntas.js';
 const CONTACTO_PUSH = 'https://genesis.andresrendon.com/privacidad'; // contacto VAPID (la página de privacidad tiene el email)
 export { Juego } from './juego.js';
 export { Almacen } from './almacen.js';
@@ -157,6 +158,11 @@ async function atender(req, env) {
         if (paginas[ruta]) return env.ASSETS.fetch(new Request(new URL(paginas[ruta] + url.search, url), req));
         if (/^\/(panel|editor|presentar|estadisticas|bingo-|aprender|grupos|lider|preguntas|privacidad-lumbrera)/.test(ruta)) return Response.redirect(url.origin + '/', 302);
       }
+      // Cena de Navidad: solo la portada y la página para jugar (todo desde el móvil)
+      if (env.MARCA === 'cena') {
+        if (ruta === '/' || ruta === '/index.html') return env.ASSETS.fetch(new Request(new URL('/cena' + url.search, url), req));
+        if (/^\/(panel|editor|presentar|estadisticas|bingo-|aprender|grupos|lider|preguntas|privacidad|fiesta|aldea|tienda|blog|tv)/.test(ruta)) return Response.redirect(url.origin + '/', 302);
+      }
       // Lumbrera: /shop lleva a la tienda
       if (env.MARCA === 'fe' && (ruta === '/shop' || ruta.startsWith('/shop/'))) return Response.redirect(url.origin + '/tienda/', 301);
       // Verificación de Google Search Console (Lumbrera)
@@ -241,6 +247,32 @@ async function api(req, env, url, ruta) {
   const st = almacen(env);
   // Fiestón solo expone lo que necesita el juego (sin panel de presentador ni cuestionarios guardados)
   if (env.MARCA === 'fiesta' && !(ruta === 'marca' || ruta === 'qr' || ruta.startsWith('fiesta/') || /^partidas\/\d{6}$/.test(ruta))) return json({ error: 'No encontrado' }, 404);
+
+  // Cena de Navidad: solo lo que necesita el juego
+  if (env.MARCA === 'cena' && !(ruta === 'marca' || ruta === 'qr' || ruta.startsWith('cena/') || /^partidas\/\d{6}$/.test(ruta))) return json({ error: 'No encontrado' }, 404);
+  // ¿Hay partida abierta? Así los invitados entran sin escribir ningún PIN
+  if (ruta === 'cena/actual' && m === 'GET') {
+    if (env.MARCA !== 'cena') return json({ error: 'No disponible' }, 404);
+    const a = await st.cenaLeer();
+    if (!a || Date.now() - a.t > 6 * 3600e3) return json({}, 200, { 'cache-control': 'no-store' });
+    const info = await juego(env, a.pin).info();
+    return json(info ? { pin: a.pin, estado: info.estado } : {}, 200, { 'cache-control': 'no-store' });
+  }
+  // El anfitrión abre la partida con su clave
+  if (ruta === 'cena/partida' && m === 'POST') {
+    if (env.MARCA !== 'cena') return json({ error: 'No disponible' }, 404);
+    const b = await cuerpo();
+    if (!env.CENA_CLAVE || !iguales(String(b.clave || '').trim().toLowerCase(), String(env.CENA_CLAVE).toLowerCase())) return json({ error: 'Esa no es la clave del anfitrión' }, 401);
+    const preguntas = barajar(CENA.preguntas.slice(0, -1)).concat(CENA.preguntas.slice(-1)) // la última se queda al final
+      .map(q => { const ops = barajar(q.opciones.slice()); return { texto: q.texto, opciones: ops, correcta: ops.indexOf(q.opciones[0]), tiempo: q.tiempo || CENA.tiempo, imagen: q.imagen || '' }; });
+    const quiz = limpiarCuestionario({ titulo: CENA.titulo, preguntas, cierre: { ...CENA.cierre, contacto: false } });
+    for (let i = 0; i < 8; i++) {
+      const pin = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+      const res = await juego(env, pin).crear(pin, { titulo: quiz.titulo, preguntas: quiz.preguntas, cierre: quiz.cierre });
+      if (!res.ocupado) { await st.cenaPoner({ pin, t: Date.now() }); return json({ ...res, n: quiz.preguntas.length }); }
+    }
+    return json({ error: 'No se ha podido crear la partida, prueba otra vez' }, 503);
+  }
 
   // --- Acceso del presentador ---
   if (ruta === 'login' && m === 'POST') {
