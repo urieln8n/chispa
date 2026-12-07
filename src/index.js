@@ -160,7 +160,11 @@ async function atender(req, env) {
       }
       // Cena de Navidad: solo la portada y la página para jugar (todo desde el móvil)
       if (env.MARCA === 'cena') {
-        if (ruta === '/' || ruta === '/index.html') return env.ASSETS.fetch(new Request(new URL('/cena' + url.search, url), req));
+        if (ruta === '/' || ruta === '/index.html') {
+          // La vista previa del enlace (WhatsApp) necesita la dirección completa de la foto
+          const res = await env.ASSETS.fetch(new Request(new URL('/cena' + url.search, url), req));
+          return new HTMLRewriter().on('meta[property="og:image"]', { element(e) { e.setAttribute('content', url.origin + '/cena-arte/og.jpg'); } }).transform(res);
+        }
         if (/^\/(panel|editor|presentar|estadisticas|bingo-|aprender|grupos|lider|preguntas|privacidad|fiesta|aldea|tienda|blog|tv)/.test(ruta)) return Response.redirect(url.origin + '/', 302);
       }
       // Lumbrera: /shop lleva a la tienda
