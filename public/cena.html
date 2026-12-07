@@ -120,6 +120,8 @@
 const HOST_LS = 'chispa-host-activa';
 const CONOCER = [['comida', 'Mi comida favorita', 'Ej.: la lasaña de mi madre'], ['nino', 'De pequeño quería ser…', 'Ej.: astronauta'], ['talento', 'Un talento que casi nadie conoce', 'Ej.: imito voces'], ['viaje', 'Un lugar al que sueño viajar', 'Ej.: Japón']];
 const caja = $('#caja');
+// Las «palabras para los pastores» son una sorpresa: solo las ve quien abre el enlace del equipo (…/?equipo). El móvil lo recuerda.
+let EQUIPO = false; try { if (new URLSearchParams(location.search).has('equipo')) localStorage.setItem('cena-equipo', '1'); EQUIPO = !!localStorage.getItem('cena-equipo'); } catch {}
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
 let vista = 'invitado', actual = null, perfil = ls('cena-perfil');
 const soyHostDe = pin => { const h = ls(HOST_LS); return !!(h && h.pin === pin && Date.now() - (h.t || 0) < 6 * 3600e3); };
@@ -167,11 +169,11 @@ function formPerfil() {
     <label><b>¿Cómo te llamas?</b><input id="f-nombre" class="campo" maxlength="20" placeholder="Tu nombre" autocomplete="off" value="${esc(p.nombre)}"></label>
     <div class="sep"><b>Para conocernos</b><small>Luego jugaremos a adivinar de quién es cada respuesta. ¡Que no sea muy obvia!</small></div>
     ${CONOCER.map(([id, et, ej]) => `<label><span>${et}</span><input class="campo" data-c="${id}" maxlength="50" placeholder="${ej}" autocomplete="off" value="${esc(p.r[id] || '')}"></label>`).join('')}
-    <div class="sep"><b>Unas palabras para nuestros pastores</b><small>Un «gracias» con tu nombre. Al final de la noche las leeremos todos juntos. Es una sorpresa: ¡no se lo digas!</small></div>
-    <textarea id="f-gracias" class="campo" maxlength="240" rows="3" placeholder="Gracias por…">${esc(p.gracias || '')}</textarea>
+    ${EQUIPO ? `<div class="sep"><b>Unas palabras para nuestros pastores</b><small>Un «gracias» con tu nombre. Al final de la noche las leeremos todos juntos. Es una sorpresa: ¡no se lo digas!</small></div>
+    <textarea id="f-gracias" class="campo" maxlength="240" rows="3" placeholder="Gracias por…">${esc(p.gracias || '')}</textarea>` : ''}
     <button class="btn" id="b-guardar" type="button">${perfil ? 'Guardar' : '¡Listo!'}</button><div id="e-perfil" class="error"></div></div>`;
   $('#b-guardar').onclick = async () => {
-    const d = { id: (perfil && perfil.id) || nuevoId(), nombre: $('#f-nombre').value.replace(/\s+/g, ' ').trim(), r: {}, gracias: $('#f-gracias').value.trim() };
+    const d = { id: (perfil && perfil.id) || nuevoId(), nombre: $('#f-nombre').value.replace(/\s+/g, ' ').trim(), r: {}, gracias: $('#f-gracias') ? $('#f-gracias').value.trim() : ((perfil && perfil.gracias) || '') };
     caja.querySelectorAll('[data-c]').forEach(i => { if (i.value.trim()) d.r[i.dataset.c] = i.value.trim(); });
     if (!d.nombre) { $('#e-perfil').textContent = 'Escribe tu nombre'; $('#f-nombre').focus(); return; }
     $('#b-guardar').disabled = true;
@@ -247,7 +249,10 @@ async function panelAnfitrion() {
     <details><summary>Invitar y ensayos</summary><div class="form" style="margin-top:.7rem">
       <div class="qr"><img alt="Código QR para entrar al juego" src="${BASE}api/qr?t=${encodeURIComponent(web)}"></div>
       <div class="enlace">${esc(web.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>
-      ${barraCompartir('🎄 ¡Esta noche jugamos! Entra aquí desde tu móvil y apúntate:', web, 'Enviar al grupo')}
+      <p class="sub" style="font-size:.9rem;text-align:left"><b style="color:var(--ambar)">Enlace para el equipo</b> (con el recuadro secreto de «palabras para los pastores»). No lo mandes a los pastores:</p>
+      ${barraCompartir('🎄 ¡Esta noche jugamos! Entra desde tu móvil y apúntate. 🤫 Verás un recuadro para escribir unas palabras a los pastores: es sorpresa, no se lo digas.', web + '?equipo', 'Enviar al equipo')}
+      <p class="sub" style="font-size:.9rem;text-align:left"><b style="color:var(--ambar)">Enlace para los pastores</b> (sin ese recuadro):</p>
+      ${barraCompartir('🎄 Queridos pastores, esta noche jugamos. Entren aquí desde su móvil y apúntense:', web, 'Enviar a los pastores')}
       <button class="btn sec" id="b-reset" type="button">Borrar puntos y rondas (tras un ensayo)</button>
       <button class="btn sec" id="b-reset2" type="button">Borrar todo, también los apuntados</button></div></details>
     <button class="btn sec" id="b-refrescar" type="button">↻ Actualizar</button>
