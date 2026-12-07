@@ -34,6 +34,15 @@
   .qr{background:#fff;border-radius:16px;padding:10px;width:200px;height:200px;margin:0 auto}.qr img{width:100%;height:100%;display:block}
   .enlace{font-weight:800;color:var(--ambar);word-break:break-all;font-size:1.05rem}
   .pasos{text-align:left;margin:0;padding-left:1.2rem;display:grid;gap:.3rem;color:var(--suave);font-size:.95rem}
+  .form{display:grid;gap:.7rem;text-align:left}.form label{display:grid;gap:.25rem;font-size:.92rem;color:var(--suave);font-weight:700}.form label b{color:var(--texto);font-size:1.05rem}
+  .form .btn{font-size:1.1rem;padding:.8em}.form .btn.sec{font-size:.98rem;padding:.65em}.form h2,.form>p{text-align:center;margin:0}
+  .sep{border-top:1px solid rgba(235,199,107,.25);padding-top:.7rem;margin-top:.2rem;display:grid;gap:.15rem}.sep b{color:var(--ambar);font-family:var(--tit);font-size:1.1rem}.sep small{color:var(--suave);font-size:.85rem}
+  .ronda{display:grid;gap:.1rem;text-align:left;line-height:1.2}.ronda small{font-size:.8rem;font-weight:700;opacity:.8}.ronda:disabled{opacity:.5}
+  .lista{display:grid;gap:.35rem}.lista div{display:flex;justify-content:space-between;gap:.8rem;background:var(--noche3);border-radius:12px;padding:.5em .8em;font-weight:800}.lista .yo{outline:3px solid var(--ambar)}
+  .gr{display:grid;gap:.6rem;justify-items:center;padding:1rem .2rem}.gr .cita{font-family:var(--tit);font-size:clamp(1.4rem,6.5vw,1.9rem);line-height:1.25;color:#fff;margin:0}.gr .firma{color:var(--ambar);font-weight:800;font-size:1.2rem;margin:0}
+  .nota{text-align:left}.nota p{margin:0 0 .3rem;font-family:var(--tit);font-size:1.1rem}.nota b{color:var(--ambar)}
+  .grande{font-size:3rem}details summary{color:var(--suave);font-size:.9rem;cursor:pointer;text-align:center}
+  textarea.campo{resize:vertical;font-size:1rem}
   .anf{background:none;border:0;color:var(--suave);font-size:.85rem;text-decoration:underline;cursor:pointer;margin-top:1.2rem;padding:.6rem}
   .copo{position:fixed;top:-20px;color:#fff;opacity:.55;z-index:0;pointer-events:none;animation:nieva linear infinite}
   @keyframes nieva{to{transform:translateY(105vh)}}
@@ -70,74 +79,161 @@
 })();
 
 const HOST_LS = 'chispa-host-activa';
+const CONOCER = [['comida', 'Mi comida favorita', 'Ej.: la lasaña de mi madre'], ['nino', 'De pequeño quería ser…', 'Ej.: astronauta'], ['talento', 'Un talento que casi nadie conoce', 'Ej.: imito voces'], ['viaje', 'Un lugar al que sueño viajar', 'Ej.: Japón']];
 const caja = $('#caja');
-let vista = 'invitado', actual = null, sondeo = null;
-const host = () => { try { return JSON.parse(localStorage.getItem(HOST_LS) || 'null'); } catch { return null; } };
-const soyHostDe = pin => { const h = host(); return !!(h && h.pin === pin && Date.now() - (h.t || 0) < 6 * 3600e3); };
+const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
+let vista = 'invitado', actual = null, perfil = ls('cena-perfil');
+const soyHostDe = pin => { const h = ls(HOST_LS); return !!(h && h.pin === pin && Date.now() - (h.t || 0) < 6 * 3600e3); };
+const pide = (ruta, body) => fetch(BASE + 'api/cena/' + ruta, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' })
+  .then(x => x.json()).catch(() => ({ error: 'Sin conexión, prueba otra vez' }));
+const nuevoId = () => { const a = new Uint8Array(12); crypto.getRandomValues(a); return [...a].map(b => b.toString(16).padStart(2, '0')).join(''); };
 
 async function mirar() {
   const r = await fetch(BASE + 'api/cena/actual', { cache: 'no-store' }).then(x => x.json()).catch(() => null);
   if (!r) return; // sin conexión: se queda como está y lo vuelve a intentar
   const cambia = JSON.stringify(r) !== JSON.stringify(actual);
   actual = r;
-  if (cambia && vista === 'invitado') pintar();
+  if (cambia && (vista === 'invitado' || (vista === 'gracias' && !r.momento))) pintar();
 }
 function pintar() {
   const a = actual || {};
-  if (a.pin && soyHostDe(a.pin) && a.estado !== 'podio') return panelAnfitrion(a.pin);
+  $('#b-anf').classList.remove('oculto');
+  if (a.momento) return verGracias(a.momento);
+  if (!perfil) return formPerfil();
+  vista = 'invitado';
+  const hola = `<p class="sub" style="font-size:.95rem">Hola, <b style="color:var(--ambar)">${esc(perfil.nombre)}</b> · <a href="#" id="b-editar" style="color:var(--suave)">cambiar mis respuestas</a></p>`;
   if (a.pin && a.estado !== 'podio') {
     caja.innerHTML = `<a class="btn pop" href="jugar?pin=${a.pin}">🎁 Entrar a jugar</a>
-      <p class="sub" style="font-size:.95rem">${a.estado === 'sala' ? 'Pon tu nombre y espera a que empiece.' : '¡Ya ha empezado! Entra, que aún llegas.'}</p>`;
-  } else if (a.pin) {
-    caja.innerHTML = `<div class="tarjeta"><h2 style="font-size:1.4rem">🏆 El juego ha terminado</h2><p class="sub" style="margin-top:.4rem">¡Gracias por jugar y feliz Navidad!</p></div>`;
+      <p class="sub" style="font-size:.95rem">${a.ronda ? '<b>' + esc(a.ronda) + '</b> · ' : ''}${a.estado === 'sala' ? 'entra y espera a que empiece.' : '¡ya ha empezado! Entra, que aún llegas.'}</p>${hola}`;
+  } else if (a.rondas) {
+    caja.innerHTML = `<div class="tarjeta espera"><h2 style="font-size:1.3rem">Enseguida, otra ronda</h2><div class="puntos"><i></i><i></i><i></i></div></div><div id="general"></div>${hola}`;
+    general();
   } else {
-    caja.innerHTML = `<div class="tarjeta espera"><h2 style="font-size:1.35rem">El juego empieza en un momento</h2>
-      <p class="sub" style="font-size:.95rem">Deja esta página abierta: el botón para entrar aparecerá aquí solo.</p><div class="puntos"><i></i><i></i><i></i></div></div>`;
+    caja.innerHTML = `<div class="tarjeta espera"><h2 style="font-size:1.35rem">¡Ya estás dentro!</h2>
+      <p class="sub" style="font-size:.95rem">Deja esta página abierta: cuando empiece el juego, el botón para entrar aparecerá aquí solo.</p><div class="puntos"><i></i><i></i><i></i></div></div>${hola}`;
   }
+  $('#b-editar').onclick = e => { e.preventDefault(); formPerfil(); };
+}
+async function general() {
+  const g = await pide('general'), c = $('#general'); if (!c || !g.top || !g.top.length) return;
+  c.innerHTML = `<div class="tarjeta"><h2 style="font-size:1.2rem;margin-bottom:.5rem">⭐ Clasificación de la noche</h2><div class="lista">${g.top.slice(0, 10).map((j, i) =>
+    `<div class="${perfil && j.apodo === perfil.nombre ? 'yo' : ''}"><span>${i + 1}. ${esc(j.apodo)}</span><span>${j.puntos}</span></div>`).join('')}</div></div>`;
+}
+
+// ----- Apuntarse: nombre, «para conocernos» y unas palabras para los pastores -----
+function formPerfil() {
+  vista = 'perfil';
+  const p = perfil || { nombre: '', r: {}, gracias: '' };
+  caja.innerHTML = `<div class="tarjeta form">
+    <label><b>¿Cómo te llamas?</b><input id="f-nombre" class="campo" maxlength="20" placeholder="Tu nombre" autocomplete="off" value="${esc(p.nombre)}"></label>
+    <div class="sep"><b>Para conocernos</b><small>Luego jugaremos a adivinar de quién es cada respuesta. ¡Que no sea muy obvia!</small></div>
+    ${CONOCER.map(([id, et, ej]) => `<label><span>${et}</span><input class="campo" data-c="${id}" maxlength="50" placeholder="${ej}" autocomplete="off" value="${esc(p.r[id] || '')}"></label>`).join('')}
+    <div class="sep"><b>Unas palabras para nuestros pastores</b><small>Un «gracias» con tu nombre. Al final de la noche las leeremos todos juntos. Es una sorpresa: ¡no se lo digas!</small></div>
+    <textarea id="f-gracias" class="campo" maxlength="240" rows="3" placeholder="Gracias por…">${esc(p.gracias || '')}</textarea>
+    <button class="btn" id="b-guardar" type="button">${perfil ? 'Guardar' : '¡Listo!'}</button><div id="e-perfil" class="error"></div></div>`;
+  $('#b-guardar').onclick = async () => {
+    const d = { id: (perfil && perfil.id) || nuevoId(), nombre: $('#f-nombre').value.replace(/\s+/g, ' ').trim(), r: {}, gracias: $('#f-gracias').value.trim() };
+    caja.querySelectorAll('[data-c]').forEach(i => { if (i.value.trim()) d.r[i.dataset.c] = i.value.trim(); });
+    if (!d.nombre) { $('#e-perfil').textContent = 'Escribe tu nombre'; $('#f-nombre').focus(); return; }
+    $('#b-guardar').disabled = true;
+    const r = await pide('perfil', d);
+    if (r.error) { $('#e-perfil').textContent = r.error; $('#b-guardar').disabled = false; return; }
+    perfil = d; ls('cena-perfil', d); try { localStorage.setItem('cena-nombre', d.nombre); } catch {}
+    scrollTo(0, 0); pintar();
+  };
+}
+
+// ----- El momento especial: las palabras para los pastores, una a una y en todos los móviles a la vez -----
+let GR = null, grTimer = null;
+const PASO = 7000;
+async function verGracias(mom) {
+  if (vista === 'gracias' && GR) return;
+  vista = 'gracias'; $('#b-anf').classList.add('oculto');
+  caja.innerHTML = `<div class="tarjeta espera"><div class="puntos"><i></i><i></i><i></i></div></div>`;
+  const r = await pide('gracias');
+  GR = (r.lista || []); clearInterval(grTimer);
+  const paso = () => {
+    const i = Math.floor((Date.now() - mom.t0) / PASO) - 1; // el primer paso es el título
+    if (i < 0) caja.innerHTML = `<div class="gr pop"><div class="grande">💛</div><h2>Queridos pastores…</h2><p class="sub">Esto es para vosotros.</p></div>`;
+    else if (i < GR.length) { if (caja.dataset.i !== String(i)) { caja.dataset.i = i; caja.innerHTML = `<div class="gr pop"><p class="cita">«${esc(GR[i].texto)}»</p><p class="firma">— ${esc(GR[i].nombre)}</p><small class="sub">${i + 1} de ${GR.length}</small></div>`; } }
+    else {
+      clearInterval(grTimer);
+      caja.innerHTML = `<div class="gr"><div class="grande">💛</div><h2>Gracias, pastores</h2><p class="sub">Sois una bendición para nosotros.</p></div>
+        ${GR.map(g => `<div class="tarjeta nota"><p>«${esc(g.texto)}»</p><b>— ${esc(g.nombre)}</b></div>`).join('')}`;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) confeti(80);
+    }
+  };
+  paso(); grTimer = setInterval(paso, 500);
 }
 
 // ----- Anfitrión -----
+const claveAnf = () => { try { return localStorage.getItem('cena-clave') || ''; } catch { return ''; } };
 function formAnfitrion() {
-  vista = 'anfitrion';
-  const hay = actual && actual.pin && actual.estado !== 'podio';
-  caja.innerHTML = `<div class="tarjeta" style="display:grid;gap:.7rem">
-    <h2 style="font-size:1.3rem">Abrir la partida</h2>
-    ${hay ? '<p class="sub" style="font-size:.9rem;color:#F7B4B6">Ya hay una partida abierta. Si abres otra, la anterior se queda sin invitados nuevos.</p>' : ''}
+  if (claveAnf()) return panelAnfitrion();
+  vista = 'anfitrion'; $('#b-anf').classList.add('oculto');
+  caja.innerHTML = `<div class="tarjeta form">
+    <h2 style="font-size:1.3rem">Soy el anfitrión</h2>
     <input id="clave" class="campo" placeholder="Clave del anfitrión" autocomplete="off" autocapitalize="none" style="text-align:center;font-weight:800">
-    <button class="btn" id="b-abrir" type="button">Abrir la partida</button>
+    <button class="btn" id="b-abrir" type="button">Entrar</button>
     <div id="e-clave" class="error"></div>
-    <button class="btn sec" id="b-volver" type="button" style="font-size:1rem;padding:.7em">← Volver</button></div>`;
-  $('#b-anf').classList.add('oculto');
-  $('#b-volver').onclick = () => { vista = 'invitado'; $('#b-anf').classList.remove('oculto'); pintar(); };
+    <button class="btn sec" id="b-volver" type="button">← Volver</button></div>`;
+  $('#b-volver').onclick = () => pintar();
   const abrir = async () => {
-    $('#b-abrir').disabled = true; $('#e-clave').textContent = '';
-    const r = await fetch(BASE + 'api/cena/partida', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave: $('#clave').value }) })
-      .then(x => x.json()).catch(() => ({ error: 'Sin conexión, prueba otra vez' }));
-    if (r.error) { $('#e-clave').textContent = r.error; $('#b-abrir').disabled = false; return; }
-    try { localStorage.setItem(HOST_LS, JSON.stringify({ pin: r.pin, claveHost: r.claveHost, t: Date.now() })); } catch {}
-    actual = { pin: r.pin, estado: 'sala' };
-    panelAnfitrion(r.pin);
+    const c = $('#clave').value.trim(), r = await fetch(BASE + 'api/cena/rondas?clave=' + encodeURIComponent(c)).then(x => x.json()).catch(() => ({ error: 'Sin conexión' }));
+    if (r.error) { $('#e-clave').textContent = r.error; return; }
+    try { localStorage.setItem('cena-clave', c); } catch {}
+    panelAnfitrion();
   };
   $('#b-abrir').onclick = abrir;
   $('#clave').onkeydown = e => { if (e.key === 'Enter') abrir(); };
   $('#clave').focus();
 }
-function panelAnfitrion(pin) {
+async function panelAnfitrion() {
   vista = 'anfitrion'; $('#b-anf').classList.add('oculto');
-  const web = new URL(BASE, location.href).href;
-  caja.innerHTML = `<div class="tarjeta" style="display:grid;gap:.8rem">
-    <h2 style="font-size:1.3rem">✔ Partida abierta</h2>
-    <div class="qr"><img alt="Código QR para entrar al juego" src="${BASE}api/qr?t=${encodeURIComponent(web)}"></div>
-    <div class="enlace">${esc(web.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>
-    <ol class="pasos"><li>Enseña este QR o manda el enlace al grupo.</li><li>Entra tú también: desde tu móvil empiezas y pasas las preguntas.</li></ol>
-    ${barraCompartir('🎄 ¡Vamos a jugar! Entra aquí desde tu móvil:', web, 'Enviar al grupo')}
-    <a class="btn" href="jugar?pin=${pin}">▶ Entrar y llevar la partida</a></div>`;
+  const web = new URL(BASE, location.href).href, c = claveAnf();
+  const r = await fetch(BASE + 'api/cena/rondas?clave=' + encodeURIComponent(c), { cache: 'no-store' }).then(x => x.json()).catch(() => ({ error: 'Sin conexión' }));
+  if (vista !== 'anfitrion') return;
+  if (r.error) { try { localStorage.removeItem('cena-clave'); } catch {} return formAnfitrion(); }
+  const a = actual || {}, abierta = a.pin && a.estado !== 'podio';
+  caja.innerHTML = `<div class="tarjeta form">
+    <h2 style="font-size:1.3rem">Panel del anfitrión</h2>
+    <p class="sub" style="font-size:.95rem">👥 <b>${r.invitados}</b> apuntados · 💛 <b>${r.palabras}</b> han escrito a los pastores</p>
+    ${perfil ? '' : '<p class="sub" style="font-size:.9rem;color:#F7B4B6">Apúntate tú también (botón «Volver») antes de abrir una ronda: así entras con tu nombre.</p>'}
+    ${abierta ? `<a class="btn" href="jugar?pin=${a.pin}">▶ Volver a la ronda abierta</a><p class="sub" style="font-size:.9rem">«${esc(a.ronda || '')}» sigue en marcha.</p>` : ''}
+    <div class="sep"><b>Abrir una ronda</b><small>Cada ronda son unas 8 preguntas. Los invitados pasan solos.</small></div>
+    ${r.rondas.map(x => `<button class="btn ${x.veces ? 'sec' : ''} ronda" type="button" data-r="${x.id}" ${x.falta ? 'disabled' : ''}>${esc(x.nombre)}<small>${x.falta ? esc(x.falta) : x.veces ? 'Jugada ' + x.veces + (x.veces === 1 ? ' vez' : ' veces') + (x.tipo === 'trivial' ? '' : ' · salen preguntas nuevas') : x.tipo === 'trivial' ? x.n + ' preguntas' : 'Se crea sola con los invitados'}</small></button>`).join('')}
+    <div id="e-ronda" class="error"></div>
+    <div class="sep"><b>El momento especial</b><small>Las palabras para los pastores salen una a una en todos los móviles a la vez.</small></div>
+    <button class="btn ${r.momento ? 'sec' : ''}" id="b-gracias" type="button" ${r.palabras ? '' : 'disabled'}>${r.momento ? 'Cerrar el momento de gratitud' : '💛 Empezar: palabras para los pastores'}</button>
+    <details><summary>Invitar y ensayos</summary><div class="form" style="margin-top:.7rem">
+      <div class="qr"><img alt="Código QR para entrar al juego" src="${BASE}api/qr?t=${encodeURIComponent(web)}"></div>
+      <div class="enlace">${esc(web.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>
+      ${barraCompartir('🎄 ¡Esta noche jugamos! Entra aquí desde tu móvil y apúntate:', web, 'Enviar al grupo')}
+      <button class="btn sec" id="b-reset" type="button">Borrar puntos y rondas (tras un ensayo)</button>
+      <button class="btn sec" id="b-reset2" type="button">Borrar todo, también los apuntados</button></div></details>
+    <button class="btn sec" id="b-refrescar" type="button">↻ Actualizar</button>
+    <button class="btn sec" id="b-volver" type="button">← Volver</button></div>`;
+  $('#b-volver').onclick = () => pintar();
+  $('#b-refrescar').onclick = () => panelAnfitrion();
+  caja.querySelectorAll('[data-r]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const x = await pide('partida', { clave: c, ronda: b.dataset.r });
+    if (x.error) { $('#e-ronda').textContent = x.error; b.disabled = false; return; }
+    ls(HOST_LS, { pin: x.pin, claveHost: x.claveHost, t: Date.now() });
+    location.href = 'jugar?pin=' + x.pin;
+  });
+  $('#b-gracias').onclick = async () => { await pide('momento', { clave: c, tipo: r.momento ? null : 'gracias' }); await mirar(); if (r.momento) panelAnfitrion(); else pintar(); };
+  const doble = (b, todo) => b.onclick = async () => {
+    if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Pulsa otra vez para confirmar'; return; }
+    await pide('reiniciar', { clave: c, todo }); if (todo) { try { localStorage.removeItem('cena-perfil'); localStorage.removeItem('cena-nombre'); } catch {} perfil = null; }
+    actual = null; await mirar(); panelAnfitrion();
+  };
+  doble($('#b-reset'), false); doble($('#b-reset2'), true);
 }
 $('#b-anf').onclick = formAnfitrion;
-if (new URLSearchParams(location.search).has('anfitrion')) formAnfitrion();
 
-mirar();
-sondeo = setInterval(() => { if (!document.hidden) mirar(); }, 4000);
+mirar().then(() => { if (new URLSearchParams(location.search).has('anfitrion')) formAnfitrion(); else if (!actual) pintar(); });
+setInterval(() => { if (!document.hidden) mirar(); }, 4000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) mirar(); });
 </script>
 </body>

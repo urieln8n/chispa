@@ -117,3 +117,4 @@ body.tema-cena .res-mal{background:linear-gradient(160deg,#B3262D,#6E1419)}
 body.tema-cena .res-nada{background:linear-gradient(160deg,#3B4A42,#1E2B25)}
 body.tema-cena .marca-nombre{color:var(--ambar)}
 body.tema-cena #mando{background:rgba(10,32,24,.97)!important;border-top-color:rgba(235,199,107,.35)!important}
+body.tema-cena .campo{background:#0A1F17;border-color:rgba(235,199,107,.3)}

@@ -248,30 +248,104 @@ async function api(req, env, url, ruta) {
   // Fiestón solo expone lo que necesita el juego (sin panel de presentador ni cuestionarios guardados)
   if (env.MARCA === 'fiesta' && !(ruta === 'marca' || ruta === 'qr' || ruta.startsWith('fiesta/') || /^partidas\/\d{6}$/.test(ruta))) return json({ error: 'No encontrado' }, 404);
 
-  // Cena de Navidad: solo lo que necesita el juego
+  // ===== Cena de Navidad: rondas, clasificación de la noche, «para conocernos» y palabras para los pastores =====
   if (env.MARCA === 'cena' && !(ruta === 'marca' || ruta === 'qr' || ruta.startsWith('cena/') || /^partidas\/\d{6}$/.test(ruta))) return json({ error: 'No encontrado' }, 404);
-  // ¿Hay partida abierta? Así los invitados entran sin escribir ningún PIN
-  if (ruta === 'cena/actual' && m === 'GET') {
+  if (ruta.startsWith('cena/')) {
     if (env.MARCA !== 'cena') return json({ error: 'No disponible' }, 404);
-    const a = await st.cenaLeer();
-    if (!a || Date.now() - a.t > 6 * 3600e3) return json({}, 200, { 'cache-control': 'no-store' });
-    const info = await juego(env, a.pin).info();
-    return json(info ? { pin: a.pin, estado: info.estado } : {}, 200, { 'cache-control': 'no-store' });
-  }
-  // El anfitrión abre la partida con su clave
-  if (ruta === 'cena/partida' && m === 'POST') {
-    if (env.MARCA !== 'cena') return json({ error: 'No disponible' }, 404);
-    const b = await cuerpo();
-    if (!env.CENA_CLAVE || !iguales(String(b.clave || '').trim().toLowerCase(), String(env.CENA_CLAVE).toLowerCase())) return json({ error: 'Esa no es la clave del anfitrión' }, 401);
-    const preguntas = barajar(CENA.preguntas.slice(0, -1)).concat(CENA.preguntas.slice(-1)) // la última se queda al final
-      .map(q => { const ops = barajar(q.opciones.slice()); return { texto: q.texto, opciones: ops, correcta: ops.indexOf(q.opciones[0]), tiempo: q.tiempo || CENA.tiempo, imagen: q.imagen || '' }; });
-    const quiz = limpiarCuestionario({ titulo: CENA.titulo, preguntas, cierre: { ...CENA.cierre, contacto: false } });
-    for (let i = 0; i < 8; i++) {
-      const pin = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
-      const res = await juego(env, pin).crear(pin, { titulo: quiz.titulo, preguntas: quiz.preguntas, cierre: quiz.cierre });
-      if (!res.ocupado) { await st.cenaPoner({ pin, t: Date.now() }); return json({ ...res, n: quiz.preguntas.length }); }
+    const sinCache = { 'cache-control': 'no-store' };
+    const esAnfitrion = c => !!env.CENA_CLAVE && iguales(String(c || '').trim().toLowerCase(), String(env.CENA_CLAVE).toLowerCase());
+    const limpio = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    // Lo que miran los móviles cada pocos segundos: ¿hay ronda abierta?, ¿toca el momento de gratitud?
+    if (ruta === 'cena/actual' && m === 'GET') {
+      const e = await st.cenaLeer();
+      const r = { momento: e.momento || null, rondas: e.jugadas.length };
+      if (e.pin && Date.now() - e.t < 6 * 3600e3) {
+        const info = await juego(env, e.pin).info();
+        if (info) Object.assign(r, { pin: e.pin, estado: info.estado, ronda: e.nombre });
+      }
+      return json(r, 200, sinCache);
     }
-    return json({ error: 'No se ha podido crear la partida, prueba otra vez' }, 503);
+    if (ruta === 'cena/general' && m === 'GET') {
+      const e = await st.cenaLeer();
+      return json({ rondas: e.jugadas.length, top: Object.values(e.general).sort((a, b) => b.puntos - a.puntos) }, 200, sinCache);
+    }
+    // Cada invitado deja su nombre, cuatro cosas de sí mismo y, si quiere, unas palabras para los pastores
+    if (ruta === 'cena/perfil' && m === 'POST') {
+      const b = await cuerpo();
+      const nombre = limpio(b.nombre, 20), id = String(b.id || '');
+      if (!nombre) return json({ error: 'Escribe tu nombre' }, 400);
+      if (!/^[\w-]{10,40}$/.test(id)) return json({ error: 'Vuelve a abrir la página' }, 400);
+      const r = {}; for (const c of CENA.conocer) { const v = limpio(b.r && b.r[c.id], 50); if (v) r[c.id] = v; }
+      return json(await st.cenaPerfil({ id, nombre, r, gracias: limpio(b.gracias, 240) }));
+    }
+    // Las palabras para los pastores solo se ven cuando el anfitrión abre ese momento (o él mismo, con su clave)
+    if (ruta === 'cena/gracias' && m === 'GET') {
+      const e = await st.cenaLeer();
+      if (!e.momento && !esAnfitrion(url.searchParams.get('clave'))) return json({ error: 'Todavía no' }, 403);
+      return json({ momento: e.momento, lista: Object.values(e.perfiles).filter(p => p.gracias).map(p => ({ nombre: p.nombre, texto: p.gracias })) }, 200, sinCache);
+    }
+    // ----- A partir de aquí, solo el anfitrión -----
+    const b = m === 'POST' ? await cuerpo() : { clave: url.searchParams.get('clave') };
+    if (!esAnfitrion(b.clave)) return json({ error: 'Esa no es la clave del anfitrión' }, 401);
+    const e = await st.cenaLeer();
+    const gente = Object.values(e.perfiles);
+    // Respuestas de «para conocernos» que sirven para preguntar (si dos personas respondieron lo mismo, no vale: sería ambiguo)
+    const conocerLibres = () => {
+      const out = [];
+      for (const c of CENA.conocer) {
+        const veces = new Map(); gente.forEach(p => { const v = (p.r[c.id] || '').toLowerCase(); if (v) veces.set(v, (veces.get(v) || 0) + 1); });
+        gente.forEach(p => { const v = p.r[c.id]; if (v && veces.get(v.toLowerCase()) === 1) out.push({ clave: c.id + ':' + p.id, texto: c.pregunta.replace('{x}', v), autor: p.nombre }); });
+      }
+      return out;
+    };
+    const nombres = [...new Set(gente.map(p => p.nombre))];
+    if (ruta === 'cena/rondas' && m === 'GET') {
+      const libres = conocerLibres();
+      return json({ invitados: gente.length, palabras: gente.filter(p => p.gracias).length, momento: e.momento, rondas: CENA.rondas.map(r => {
+        let n = 0, falta = '';
+        if (r.tipo === 'trivial') { n = r.preguntas.length; if (!n) return null; }
+        else if (nombres.length < 4) falta = 'Hacen falta al menos 4 invitados apuntados';
+        else if (r.tipo === 'conocernos') { n = libres.filter(x => !e.usadas.includes(x.clave)).length || libres.length; if (libres.length < 4) falta = 'Faltan respuestas de «para conocernos»'; }
+        else n = CENA.probable.length;
+        return { id: r.id, nombre: r.nombre, tipo: r.tipo, n, falta, veces: e.jugadas.filter(x => x === r.id).length };
+      }).filter(Boolean) }, 200, sinCache);
+    }
+    if (ruta === 'cena/momento' && m === 'POST') return json(await st.cenaMomento(b.tipo === 'gracias' ? 'gracias' : null));
+    if (ruta === 'cena/reiniciar' && m === 'POST') return json(await st.cenaReiniciar(b.todo === true));
+    if (ruta === 'cena/partida' && m === 'POST') {
+      const ronda = CENA.rondas.find(r => r.id === b.ronda);
+      if (!ronda) return json({ error: 'Esa ronda no existe' }, 400);
+      const N = CENA.porRonda, usar = [];
+      const otros = (autor, k) => barajar(nombres.filter(x => x !== autor)).slice(0, k);
+      let preguntas;
+      if (ronda.tipo === 'trivial') {
+        if (!ronda.preguntas.length) return json({ error: 'Esa ronda aún no tiene preguntas' }, 400);
+        preguntas = ronda.preguntas.map(q => { const ops = barajar(q.opciones.slice()); return { texto: q.texto, opciones: ops, correcta: ops.indexOf(q.opciones[0]), tiempo: q.tiempo || CENA.tiempo }; });
+      } else if (nombres.length < 4) return json({ error: 'Hacen falta al menos 4 invitados apuntados' }, 400);
+      else if (ronda.tipo === 'conocernos') {
+        const libres = conocerLibres();
+        if (libres.length < 4) return json({ error: 'Faltan respuestas de «para conocernos»' }, 400);
+        let nuevas = libres.filter(x => !e.usadas.includes(x.clave)); if (nuevas.length < 4) nuevas = libres; // si se acaban, se repiten
+        // Como mucho dos preguntas por persona en la misma ronda
+        const cuenta = new Map(), elegidas = [];
+        for (const x of barajar(nuevas)) { const c = cuenta.get(x.autor) || 0; if (c >= 2) continue; cuenta.set(x.autor, c + 1); elegidas.push(x); if (elegidas.length >= N) break; }
+        preguntas = elegidas.map(x => { usar.push(x.clave); const ops = barajar([x.autor, ...otros(x.autor, 3)]); return { texto: x.texto, opciones: ops, correcta: ops.indexOf(x.autor), tiempo: CENA.tiempo }; });
+      } else {
+        let libres = CENA.probable.map((t, i) => ({ t, clave: 'voto:' + i })).filter(x => !e.usadas.includes(x.clave)); if (libres.length < N) libres = CENA.probable.map((t, i) => ({ t, clave: 'voto:' + i }));
+        // Los candidatos van rotando para que salga todo el mundo
+        let saco = [];
+        const cuatro = () => { const out = []; while (out.length < 4) { if (!saco.length) saco = barajar(nombres.slice()); const x = saco.pop(); if (!out.includes(x)) out.push(x); } return out; };
+        preguntas = barajar(libres).slice(0, N).map(x => { usar.push(x.clave); return { texto: `¿Quién es más probable que ${x.t}?`, opciones: cuatro(), correcta: -1, voto: true, tiempo: CENA.tiempo }; });
+      }
+      preguntas = preguntas.map(p => ({ imagen: '', reflexion: null, ...p }));
+      for (let i = 0; i < 8; i++) {
+        const pin = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+        const res = await juego(env, pin).crear(pin, { titulo: ronda.nombre, preguntas, cierre: null });
+        if (!res.ocupado) { await st.cenaAbrir({ pin, ronda: ronda.id, nombre: ronda.nombre, usar }); return json({ ...res, n: preguntas.length, ronda: ronda.nombre }); }
+      }
+      return json({ error: 'No se ha podido crear la partida, prueba otra vez' }, 503);
+    }
+    return json({ error: 'No encontrado' }, 404);
   }
 
   // --- Acceso del presentador ---

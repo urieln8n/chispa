@@ -163,7 +163,7 @@ export class Juego extends DurableObject {
     const g = this.g, q = this.pregunta();
     g.estado = 'pregunta'; g.respuestas = new Map();
     g.inicio = Date.now() + 3000; g.fin = g.inicio + q.tiempo * 1000;
-    const datos = { indice: g.indice, total: g.quiz.preguntas.length, texto: q.texto, opciones: q.opciones, imagen: q.imagen || '', tiempo: q.tiempo, empiezaEn: 3000 };
+    const datos = { indice: g.indice, total: g.quiz.preguntas.length, texto: q.texto, opciones: q.opciones, imagen: q.imagen || '', tiempo: q.tiempo, empiezaEn: 3000, voto: !!q.voto };
     this.aHosts('host:pregunta', datos);
     this.aJugadores('jugador:pregunta', datos);
     clearTimeout(g.timer);
@@ -178,10 +178,14 @@ export class Juego extends DurableObject {
     g.estado = 'resultado';
     const q = this.pregunta(), conteo = q.opciones.map(() => 0);
     for (const r of g.respuestas.values()) conteo[r.opcion]++;
+    // Votación (cena): no hay respuesta correcta; acierta quien vota lo mismo que la mayoría (si hay empate, valen todas las empatadas)
+    const max = Math.max(...conteo);
+    if (q.voto) q.ganadoras = max > 0 ? conteo.map((n, i) => n === max ? i : -1).filter(i => i >= 0) : [];
     for (const p of g.jugadores.values()) {
       const r = g.respuestas.get(p.id);
       let ganados = 0, acierto = false;
-      if (r && r.opcion === q.correcta) {
+      if (r && q.voto) { acierto = q.ganadoras.includes(r.opcion); ganados = acierto ? 600 : 0; } // en las votaciones no cuenta la rapidez
+      else if (r && r.opcion === q.correcta) {
         acierto = true; p.racha++;
         const frac = Math.min(r.ms / (q.tiempo * 1000), 1);
         ganados = Math.round(1000 * (1 - frac / 2)) + Math.min(Math.max(p.racha - 1, 0), 5) * 100;
@@ -201,7 +205,7 @@ export class Juego extends DurableObject {
     const delante = i > 0 ? rk[i - 1] : null, u = p.ultimo || { ganados: 0, acierto: false, respondio: false };
     const q = this.pregunta() || {};
     return { acierto: u.acierto, respondio: u.respondio, ganados: u.ganados, puntos: p.puntos, puesto: i + 1, racha: p.racha,
-      correcta: String((q.opciones || [])[q.correcta] ?? ''), total: rk.length, faltan: Math.max(0, this.g.quiz.preguntas.length - this.g.indice - 1),
+      correcta: q.voto ? (q.ganadoras || []).map(i => q.opciones[i]).join(' y ') : String((q.opciones || [])[q.correcta] ?? ''), voto: !!q.voto, total: rk.length, faltan: Math.max(0, this.g.quiz.preguntas.length - this.g.indice - 1),
       primero: i > 0 ? { apodo: rk[0].apodo, diferencia: rk[0].puntos - p.puntos } : null,
       detras: rk[i + 1] ? { apodo: rk[i + 1].apodo, diferencia: p.puntos - rk[i + 1].puntos } : null,
       aPodio: i > 2 ? rk[2].puntos - p.puntos : 0,
@@ -220,6 +224,7 @@ export class Juego extends DurableObject {
     const cierre = g.quiz.cierre || null;
     this.aHosts('host:podio', { podio, total: rk.length, cierre });
     rk.forEach((p, i) => this.aJugador(p, 'jugador:final', { puesto: i + 1, puntos: p.puntos, total: rk.length, podio, cierre }));
+    if (this.env.MARCA === 'cena') this.env.ALMACEN.get(this.env.ALMACEN.idFromName('principal')).cenaSumar(g.pin, rk.map(p => ({ apodo: p.apodo, puntos: p.puntos }))).catch(e => console.error('cena', e));
     this.guardarInforme(rk);
   }
 
@@ -272,7 +277,7 @@ export class Juego extends DurableObject {
     const r = { id: p.id, token: p.token, apodo: p.apodo, estado: g.estado, puntos: p.puntos };
     if (g.estado === 'pregunta') {
       const q = this.pregunta();
-      r.pregunta = { indice: g.indice, total: g.quiz.preguntas.length, texto: q.texto, opciones: q.opciones, imagen: q.imagen || '', tiempo: q.tiempo,
+      r.pregunta = { indice: g.indice, total: g.quiz.preguntas.length, texto: q.texto, opciones: q.opciones, imagen: q.imagen || '', tiempo: q.tiempo, voto: !!q.voto,
         empiezaEn: Math.max(0, g.inicio - Date.now()), restante: Math.max(0, g.fin - Date.now()), yaRespondio: g.respuestas.has(p.id) };
     } else if (g.estado === 'resultado' || g.estado === 'ranking') r.resultado = this.resultado(p);
     else if (g.estado === 'podio') {

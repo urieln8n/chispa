@@ -120,7 +120,11 @@ async function comprobarPin(pin) {
   yo = leer(PIN);
   socket = conectarJuego(PIN);
   escuchar();
-  if (!yo) { ver('v-apodo'); $('#apodo').focus(); }
+  if (!yo) {
+    let nombre = ''; try { nombre = localStorage.getItem('cena-nombre') || ''; } catch {}
+    if (nombre) { $('#apodo').value = nombre; socket.emit('jugador:entrar', { apodo: nombre }, r => { if (r.error) { ver('v-apodo'); $('#e-apodo').textContent = r.error; } else dentro(r); }); }
+    else { ver('v-apodo'); $('#apodo').focus(); }
+  }
 }
 function entrar(apodo, token) {
   socket.emit('jugador:entrar', { apodo, token }, r => {
@@ -128,6 +132,11 @@ function entrar(apodo, token) {
       if (token) { olvidar(); yo = null; ver('v-apodo'); return; }
       $('#e-apodo').textContent = r.error; return;
     }
+    dentro(r);
+  });
+}
+function dentro(r) {
+  {
     yo = { id: r.id, token: r.token, apodo: r.apodo }; guardar();
     iniciarMando();
     $('#yo').textContent = r.apodo; $('#mis-pts').textContent = r.puntos;
@@ -136,7 +145,7 @@ function entrar(apodo, token) {
     else if (r.resultado) mostrarResultado(r.resultado);
     else if (r.final) mostrarFinal(r.final);
     else esperar();
-  });
+  }
 }
 // ===== Mando: si este móvil creó la partida, desde aquí se empieza y se pasa de pregunta =====
 // (así no hace falta volver a la pantalla del presentador después de invitar por WhatsApp)
@@ -184,13 +193,14 @@ function esperar() {
     ${MARCA.id === 'cena' ? '' : `<p class="pie" style="opacity:1;font-weight:800;margin:.6rem 0 0">¿Quieres que juegue alguien más?</p>
     ${barraCompartir(`🎮 ¡Únete a la partida de ${MARCA.nombre}! PIN ${PIN}:`, enlace, 'Invitar')}`}</div>`);
 }
+let VOTO = false;
 function mostrarPregunta(p) {
-  clearInterval(tick);
+  clearInterval(tick); VOTO = !!p.voto; pararSondeoCena();
   const arrancar = () => {
     if (p.yaRespondio) return enviado();
     const una = p.opciones.filter(Boolean).length === 2 ? 'vf' : '';
     $('#area').className = ''; $('#area').style.cssText = 'flex:1;display:flex;flex-direction:column';
-    $('#area').innerHTML = `<div class="preg-txt"><span class="num">Pregunta ${p.indice + 1} de ${p.total}</span>${esc(p.texto)}</div>
+    $('#area').innerHTML = `<div class="preg-txt"><span class="num">${p.voto ? '🗳 Votación' : 'Pregunta'} ${p.indice + 1} de ${p.total}${p.voto ? ' · puntúa quien vote como la mayoría' : ''}</span>${esc(p.texto)}</div>
       <div class="tbar" style="margin-top:.6rem"><i id="tb"></i></div>
       <div class="resp ${una}">${p.opciones.map((o, i) => o ? `<button class="opcion op-${i}" data-i="${i}" aria-label="${NOMBRES_FORMA[i]}">${FORMAS[i]}<small>${esc(o)}</small></button>` : '').join('')}</div>`;
     const total = (p.restante ?? p.tiempo * 1000);
@@ -209,13 +219,13 @@ function mostrarPregunta(p) {
   } else arrancar();
 }
 function enviado() {
-  area(`<div class="pop"><div class="grande">⏳</div><h2>¡Respuesta enviada!</h2><p>¿Habrás sido el más rápido?</p></div>`);
+  area(`<div class="pop"><div class="grande">⏳</div><h2>${VOTO ? '¡Voto enviado!' : '¡Respuesta enviada!'}</h2><p>${VOTO ? '¿Pensará el grupo lo mismo que tú?' : '¿Habrás sido el más rápido?'}</p></div>`);
 }
 let PUESTO_ANT = 0;
 function mostrarResultado(r) {
   $('#mis-pts').textContent = r.puntos;
   const cls = !r.respondio ? 'res-nada' : r.acierto ? 'res-ok' : 'res-mal';
-  const tit = !r.respondio ? 'Se acabó el tiempo' : r.acierto ? (MARCA.id === 'chispa' ? '¡Chispazo!' : '¡Correcto!') : '¡Casi!';
+  const tit = !r.respondio ? 'Se acabó el tiempo' : r.voto ? (r.acierto ? '¡Piensas como el grupo!' : 'El grupo votó otra cosa') : r.acierto ? (MARCA.id === 'chispa' ? '¡Chispazo!' : '¡Correcto!') : '¡Casi!';
   const ico = !r.respondio ? '⌛' : r.acierto ? '✔' : '✖';
   const racha = r.racha >= 2 ? `<p class="burbuja">🔥 Racha de ${r.racha}</p>` : '';
   const T = r.total || 0, pts = n => `<b>${n}</b> ${n === 1 ? 'punto' : 'puntos'}`;
@@ -230,7 +240,8 @@ function mostrarResultado(r) {
   else { lema = r.aPodio <= 1000 ? '🔥 ¡El podio está cerca!' : '¡Sigue, que se puede!'; extra = `A ${pts(r.aPodio)} del podio${r.delante ? ` y a ${pts(r.delante.diferencia)} de <b>${esc(r.delante.apodo)}</b>` : ''}.`; }
   const recta = r.faltan === 1 ? '<p class="burbuja recta">⚡ ¡Última pregunta! Todo puede cambiar</p>' : r.faltan === 0 ? '<p class="burbuja recta">🥁 Ahora… ¡el podio!</p>' : r.faltan <= 3 ? `<p class="burbuja recta">Quedan ${r.faltan} preguntas</p>` : '';
   area(`<div class="pop" style="display:flex;flex-direction:column;align-items:center;gap:.6rem"><div class="grande">${ico}</div><h2>${tit}</h2>
-    ${r.acierto ? `<p class="burbuja">+${r.ganados}</p>` : r.correcta ? `<div class="correcta-era"><small>La respuesta correcta era</small><b>✔ ${esc(r.correcta)}</b></div>` : ''}${racha}
+    ${r.voto && r.correcta ? `<div class="correcta-era"><small>Lo más votado</small><b>🏅 ${esc(r.correcta)}</b></div>` : ''}
+    ${r.acierto ? `<p class="burbuja">+${r.ganados}</p>` : r.correcta && !r.voto ? `<div class="correcta-era"><small>La respuesta correcta era</small><b>✔ ${esc(r.correcta)}</b></div>` : ''}${racha}
     <div class="voy"><div class="voy-n">${r.puesto}.º<small>${T > 1 ? 'de ' + T : ''}</small></div><div class="voy-t"><b>${lema}</b>${mov}${extra ? `<span>${extra}</span>` : ''}</div></div>${recta}
     ${r.reflexion ? `<div class="reflexion" style="max-width:360px;margin-top:.4rem">${r.reflexion.cita ? `<div class="cita">${citaRV(r.reflexion.cita)}</div>` : ''}<p style="font-size:1rem">${esc(r.reflexion.texto)}</p></div>` : ''}</div>`, cls);
   document.body.style.background = ''; if (navigator.vibrate) navigator.vibrate(r.acierto ? [40, 40, 40] : 200);
@@ -256,13 +267,36 @@ function mostrarFinal(f) {
   area(`<div style="display:flex;flex-direction:column;align-items:center;gap:.7rem;max-width:440px;width:100%">
     ${(f.podio || []).length ? `<h2 style="margin:0">🏆 Podio</h2><div class="podio-m${quieto}">${esc2(b, 'e2', 2)}${esc2(a, 'e1', 1)}${esc2(c, 'e3', 3)}</div>` : ''}
     <div class="mi-final${quieto}"><div class="grande">${med}</div><h2 style="margin:0">${tit}</h2>${f.puesto <= 3 ? `<p style="margin:0">de ${f.total} ${f.total === 1 ? 'jugador' : 'jugadores'}</p>` : ''}<p class="burbuja" style="display:inline-block;margin:.3rem 0 0">${f.puntos} puntos</p></div>
-    <div class="fin-btns">${MARCA.id === 'cena' ? '' : `<a class="btn" href="${crear()}">🔁 Crear otra partida</a>`}<a class="btn sec" href="./">← Volver a ${esc(MARCA.nombre)}</a></div>
+    ${MARCA.id === 'cena' ? `<div id="cena-general" style="width:100%"></div><p class="pie" style="opacity:1;margin:0">${claveDeEstaPartida() ? '' : 'No cierres esta página: si hay otra ronda, entras solo.'}</p>${claveDeEstaPartida() ? '<div class="fin-btns"><a class="btn" href="./?anfitrion">▶ Abrir otra ronda</a></div>' : ''}`
+      : `<div class="fin-btns"><a class="btn" href="${crear()}">🔁 Crear otra partida</a><a class="btn sec" href="./">← Volver a ${esc(MARCA.nombre)}</a></div>`}
     ${MARCA.id === 'cena' ? '' : barraCompartir(`${med} He quedado ${f.puesto}.º de ${f.total} con ${f.puntos} puntos en «${$('#titulo-partida').textContent}» (${MARCA.nombre}). ¿Te atreves?`, new URL(BASE, location.href).href, 'Compartir mi resultado')}
     ${f.cierre ? `<div class="reflexion"><div class="cita">${esc(f.cierre.titulo || 'Para terminar')}</div><p style="font-size:1rem">${esc(f.cierre.texto)}</p>${f.cierre.cita ? `<p style="color:var(--ambar);font-weight:800;font-size:.95rem">${esc(f.cierre.cita)}</p>` : ''}</div>
       ${f.cierre.contacto ? `<div style="display:grid;gap:.5rem;width:100%"><button class="btn" id="b-saber">Quiero saber más</button><button class="btn sec" id="b-orar">Pedir oración</button></div><div id="form-contacto" style="width:100%"></div>` : ''}` : '<p>¡Gracias por jugar!</p>'}</div>`);
   $('#area').style.justifyContent = 'flex-start';
   if (f.cierre && f.cierre.contacto) { $('#b-saber').onclick = () => formulario('saber-mas'); $('#b-orar').onclick = () => formulario('oracion'); }
+  if (MARCA.id === 'cena') { setTimeout(pintarGeneral, FINAL_VISTO ? 0 : 4500); sondeoCena(); }
   if (!FINAL_VISTO) { FINAL_VISTO = true; if (f.puesto <= 3) { setTimeout(confeti, 3600); if (navigator.vibrate) setTimeout(() => navigator.vibrate([80, 60, 80, 60, 200]), 3600); } }
+}
+// ----- Cena de Navidad: clasificación de la noche y paso automático a la ronda siguiente -----
+let SONDEO_CENA = null;
+function pararSondeoCena() { clearInterval(SONDEO_CENA); SONDEO_CENA = null; }
+async function pintarGeneral() {
+  const c = $('#cena-general'); if (!c) return;
+  const g = await fetch(BASE + 'api/cena/general', { cache: 'no-store' }).then(x => x.json()).catch(() => null);
+  if (!g || !g.top || !g.top.length || g.rondas < 2) return; // con una sola ronda, la general es igual que el podio
+  const mio = g.top.findIndex(j => yo && j.apodo === yo.apodo);
+  const fila = (j, i) => `<div class="${i === mio ? 'yo' : ''}"><span>${i + 1}. ${esc(j.apodo)}</span><span>${j.puntos}</span></div>`;
+  c.innerHTML = `<h2 style="font-size:1.2rem;margin:.6rem 0 .4rem">⭐ Clasificación de la noche</h2><div class="mini-podio">${g.top.slice(0, 5).map(fila).join('')}${mio > 4 ? fila(g.top[mio], mio) : ''}</div>`;
+}
+function sondeoCena() {
+  if (SONDEO_CENA) return;
+  SONDEO_CENA = setInterval(async () => {
+    if (document.hidden) return;
+    const a = await fetch(BASE + 'api/cena/actual', { cache: 'no-store' }).then(x => x.json()).catch(() => null);
+    if (!a) return;
+    if (a.momento) { location.href = './'; return; }
+    if (a.pin && a.pin !== PIN && a.estado !== 'podio' && !claveDeEstaPartida()) location.href = 'jugar?pin=' + a.pin;
+  }, 4000);
 }
 function formulario(tipo) {
   const saber = tipo === 'saber-mas';

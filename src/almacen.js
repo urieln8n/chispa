@@ -71,9 +71,43 @@ export class Almacen extends DurableObject {
   async copiaLeer(codigo) { return this.copiaTabla().exec('SELECT datos, actualizado FROM copias WHERE codigo = ?', codigo).toArray()[0] || null; }
 
   // ---- Informes ----
-  // Cena de Navidad: la partida abierta ahora mismo
-  async cenaPoner(v) { await this.ctx.storage.put('cena', v); }
-  async cenaLeer() { return (await this.ctx.storage.get('cena')) || null; }
+  // ===== Cena de Navidad: todo el estado de la noche en una sola clave =====
+  async cenaLeer() {
+    const e = (await this.ctx.storage.get('cena')) || {};
+    return { pin: '', t: 0, ronda: '', nombre: '', momento: null, jugadas: [], sumadas: [], usadas: [], general: {}, perfiles: {}, ...e };
+  }
+  async cenaAbrir({ pin, ronda, nombre, usar }) {
+    const e = await this.cenaLeer();
+    Object.assign(e, { pin, ronda, nombre, t: Date.now(), momento: null });
+    e.usadas = [...new Set([...e.usadas, ...(usar || [])])];
+    await this.ctx.storage.put('cena', e); return { ok: true };
+  }
+  // Al terminar cada ronda se suman los puntos a la clasificación de la noche (una sola vez por partida)
+  async cenaSumar(pin, lista) {
+    const e = await this.cenaLeer();
+    if (e.sumadas.includes(pin)) return { ok: true };
+    e.sumadas.push(pin); if (e.pin === pin) e.jugadas.push(e.ronda);
+    for (const j of lista) { const k = String(j.apodo).toLowerCase(); const a = e.general[k] || (e.general[k] = { apodo: j.apodo, puntos: 0, rondas: 0 }); a.puntos += j.puntos; a.rondas++; }
+    await this.ctx.storage.put('cena', e); return { ok: true };
+  }
+  async cenaPerfil({ id, nombre, r, gracias }) {
+    const e = await this.cenaLeer();
+    if (!e.perfiles[id] && Object.keys(e.perfiles).length >= 120) return { error: 'Ya no caben más invitados' };
+    if (Object.entries(e.perfiles).some(([k, p]) => k !== id && p.nombre.toLowerCase() === nombre.toLowerCase())) return { error: 'Ya hay alguien con ese nombre: añade tu apellido o un apodo' };
+    e.perfiles[id] = { id, nombre, r, gracias };
+    await this.ctx.storage.put('cena', e); return { ok: true, nombre };
+  }
+  async cenaMomento(tipo) {
+    const e = await this.cenaLeer();
+    e.momento = tipo ? { tipo, t0: Date.now() } : null;
+    await this.ctx.storage.put('cena', e); return { ok: true, momento: e.momento };
+  }
+  // Tras los ensayos: borra puntos y rondas jugadas (y, si se pide, también a los invitados apuntados)
+  async cenaReiniciar(todo) {
+    const e = await this.cenaLeer();
+    const n = { perfiles: todo ? {} : e.perfiles };
+    await this.ctx.storage.put('cena', n); return { ok: true };
+  }
   async guardarInforme(inf) { await this.ctx.storage.put('inf:' + inf.pin, inf); }
   async leerInforme(pin) { return (await this.ctx.storage.get('inf:' + pin)) || null; }
 
