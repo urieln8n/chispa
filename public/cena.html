@@ -266,12 +266,14 @@ let GR = null, grTimer = null;
 const PASO = 7000;
 async function verGracias(mom) {
   if (vista === 'gracias' && GR) return;
-  vista = 'gracias'; $('#b-anf').classList.add('oculto');
+  vista = 'gracias'; delete caja.dataset.i; // el botón «Soy el anfitrión» sigue visible: es quien puede cerrar este momento
   caja.innerHTML = `<div class="tarjeta espera"><div class="puntos"><i></i><i></i><i></i></div></div>`;
   const r = await pide('gracias');
+  if (vista !== 'gracias') return; // mientras cargaba, el anfitrión abrió su panel
   GR = (r.lista || []); clearInterval(grTimer);
   const SU = r.suenos || [];
   const paso = () => {
+    if (vista !== 'gracias') { clearInterval(grTimer); GR = null; return; }
     const i = Math.floor((Date.now() - mom.t0) / PASO) - 1; // el primer paso es el título
     if (i < 0) caja.innerHTML = `<div class="gr pop"><div class="grande">💛</div><h2>Queridos pastores…</h2><p class="sub">Esto es para ustedes.</p></div>`;
     else if (i < GR.length) { if (caja.dataset.i !== String(i)) { caja.dataset.i = i; caja.innerHTML = `<div class="gr pop"><p class="cita">«${esc(GR[i].texto)}»</p><p class="firma">— ${esc(GR[i].nombre)}</p><small class="sub">${i + 1} de ${GR.length}</small></div>`; } }
