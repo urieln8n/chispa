@@ -303,9 +303,30 @@ async function api(req, env, url, ruta) {
       return out;
     };
     const nombres = [...new Set(gente.map(p => p.nombre))];
+    // Rondas de preguntas: las que vienen de serie (con los cambios del anfitrión encima) más las que él haya creado
+    const deSerie = CENA.rondas.filter(r => r.tipo === 'trivial');
+    const triviales = [...deSerie.map(r => ({ ...r, ...(e.rondas[r.id] || {}), tipo: 'trivial', serie: true })),
+      ...Object.values(e.rondas).filter(r => !deSerie.some(d => d.id === r.id)).map(r => ({ ...r, tipo: 'trivial' }))];
+    const RONDAS = [...triviales, ...CENA.rondas.filter(r => r.tipo !== 'trivial')];
+    if (ruta === 'cena/editor' && m === 'GET') return json({ rondas: triviales.map(r => ({ id: r.id, nombre: r.nombre, serie: !!r.serie, preguntas: r.preguntas })) }, 200, sinCache);
+    if (ruta === 'cena/ronda' && m === 'POST') {
+      let id = String(b.id || '');
+      if (id && !triviales.some(r => r.id === id)) return json({ error: 'Esa ronda no existe' }, 400);
+      if (b.borrar) return json(await st.cenaRonda(id, null));
+      const nombre = limpio(b.nombre, 60); if (!nombre) return json({ error: 'Ponle un nombre a la ronda' }, 400);
+      const preguntas = [];
+      for (const q of (Array.isArray(b.preguntas) ? b.preguntas : []).slice(0, 40)) {
+        const texto = limpio(q && q.texto, 200), ops = (Array.isArray(q && q.opciones) ? q.opciones : []).map(o => limpio(o, 60));
+        const buena = ops[0], malas = [...new Set(ops.slice(1).filter(o => o && o.toLowerCase() !== (buena || '').toLowerCase()))].slice(0, 3);
+        if (!texto || !buena || !malas.length) return json({ error: 'Cada pregunta necesita su texto, la respuesta correcta y al menos una falsa distinta' }, 400);
+        preguntas.push({ texto, opciones: [buena, ...malas] });
+      }
+      if (!id) { if (triviales.length >= 30) return json({ error: 'Ya hay demasiadas rondas' }, 400); id = 'r-' + aleatorio(6).toLowerCase().replace(/[^a-z0-9]/g, 'x'); }
+      return json(await st.cenaRonda(id, { id, nombre, preguntas }));
+    }
     if (ruta === 'cena/rondas' && m === 'GET') {
       const libres = conocerLibres();
-      return json({ invitados: gente.length, palabras: gente.filter(p => p.gracias).length, momento: e.momento, rondas: CENA.rondas.map(r => {
+      return json({ invitados: gente.length, palabras: gente.filter(p => p.gracias).length, momento: e.momento, rondas: RONDAS.map(r => {
         let n = 0, falta = '';
         if (r.tipo === 'trivial') { n = r.preguntas.length; if (!n) return null; }
         else if (nombres.length < 4) falta = 'Hacen falta al menos 4 invitados apuntados';
@@ -317,7 +338,7 @@ async function api(req, env, url, ruta) {
     if (ruta === 'cena/momento' && m === 'POST') return json(await st.cenaMomento(b.tipo === 'gracias' ? 'gracias' : null));
     if (ruta === 'cena/reiniciar' && m === 'POST') return json(await st.cenaReiniciar(b.todo === true));
     if (ruta === 'cena/partida' && m === 'POST') {
-      const ronda = CENA.rondas.find(r => r.id === b.ronda);
+      const ronda = RONDAS.find(r => r.id === b.ronda);
       if (!ronda) return json({ error: 'Esa ronda no existe' }, 400);
       const N = CENA.porRonda, usar = [];
       const otros = (autor, k) => barajar(nombres.filter(x => x !== autor)).slice(0, k);

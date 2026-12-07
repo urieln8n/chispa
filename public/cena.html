@@ -64,6 +64,10 @@
   .nota{text-align:left}.nota p{margin:0 0 .3rem;font-family:var(--tit);font-size:1.1rem}.nota b{color:var(--ambar)}
   .grande{font-size:3rem}details summary{color:var(--suave);font-size:.9rem;cursor:pointer;text-align:center}
   textarea.campo{resize:vertical;font-size:1rem}
+  .preg{display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start;background:var(--noche3);border-radius:12px;padding:.55em .7em}.preg.sel{outline:2px solid var(--ambar)}
+  .preg b{display:block;font-size:.95rem;line-height:1.25}.preg small{display:block;color:var(--suave);font-size:.8rem;margin-top:.15rem}
+  .preg span{display:flex;gap:.2rem;flex:none}.preg button{background:rgba(255,255,255,.08);border:0;border-radius:10px;padding:.45em .55em;font-size:1rem;color:var(--texto);cursor:pointer}
+  .campo.ok{border-color:#2FA36B}
   .anf{background:none;border:0;color:var(--suave);font-size:.85rem;text-decoration:underline;cursor:pointer;margin-top:1.2rem;padding:.6rem}
   .copo{position:fixed;top:-20px;color:#fff;opacity:.55;z-index:0;pointer-events:none;animation:nieva linear infinite}
   @keyframes nieva{to{transform:translateY(105vh)}}
@@ -244,6 +248,7 @@ async function panelAnfitrion() {
     <div class="sep"><b>Abrir una ronda</b><small>Cada ronda son unas 8 preguntas. Los invitados pasan solos.</small></div>
     ${r.rondas.map(x => `<button class="btn ${x.veces ? 'sec' : ''} ronda" type="button" data-r="${x.id}" ${x.falta ? 'disabled' : ''}>${esc(x.nombre)}<small>${x.falta ? esc(x.falta) : x.veces ? 'Jugada ' + x.veces + (x.veces === 1 ? ' vez' : ' veces') + (x.tipo === 'trivial' ? '' : ' · salen preguntas nuevas') : x.tipo === 'trivial' ? x.n + ' preguntas' : 'Se crea sola con los invitados'}</small></button>`).join('')}
     <div id="e-ronda" class="error"></div>
+    <button class="btn sec" id="b-editor" type="button">✏️ Crear y editar preguntas</button>
     <div class="sep"><b>El momento especial</b><small>Las palabras para los pastores salen una a una en todos los móviles a la vez.</small></div>
     <button class="btn ${r.momento ? 'sec' : ''}" id="b-gracias" type="button" ${r.palabras ? '' : 'disabled'}>${r.momento ? 'Cerrar el momento de gratitud' : '💛 Empezar: palabras para los pastores'}</button>
     <details><summary>Invitar y ensayos</summary><div class="form" style="margin-top:.7rem">
@@ -259,6 +264,7 @@ async function panelAnfitrion() {
     <button class="btn sec" id="b-volver" type="button">← Volver</button></div>`;
   $('#b-volver').onclick = () => pintar();
   $('#b-refrescar').onclick = () => panelAnfitrion();
+  $('#b-editor').onclick = () => editor();
   caja.querySelectorAll('[data-r]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     const x = await pide('partida', { clave: c, ronda: b.dataset.r });
@@ -273,6 +279,72 @@ async function panelAnfitrion() {
     actual = null; await mirar(); panelAnfitrion();
   };
   doble($('#b-reset'), false); doble($('#b-reset2'), true);
+}
+// ----- Editor de preguntas del anfitrión -----
+let ED = null; // rondas que se están editando
+async function editor(abrirId) {
+  vista = 'anfitrion'; $('#b-anf').classList.add('oculto');
+  const r = await fetch(BASE + 'api/cena/editor?clave=' + encodeURIComponent(claveAnf()), { cache: 'no-store' }).then(x => x.json()).catch(() => ({ error: 'Sin conexión' }));
+  if (r.error) { aviso(r.error); return panelAnfitrion(); }
+  ED = r.rondas;
+  if (abrirId) return editarRonda(abrirId);
+  caja.innerHTML = `<div class="tarjeta form">
+    <h2 style="font-size:1.3rem">Tus preguntas</h2>
+    <p class="sub" style="font-size:.9rem">Toca una ronda para escribir o corregir sus preguntas. Una ronda sin preguntas no se enseña para jugar.</p>
+    ${ED.map(x => `<button class="btn sec ronda" type="button" data-e="${x.id}">${esc(x.nombre)}<small>${x.preguntas.length ? x.preguntas.length + (x.preguntas.length === 1 ? ' pregunta' : ' preguntas') : 'Vacía: aún sin preguntas'}</small></button>`).join('')}
+    <div class="sep"><b>Nueva ronda</b></div>
+    <input id="n-ronda" class="campo" maxlength="60" placeholder="Nombre, p. ej. «Anécdotas del campamento»" autocomplete="off">
+    <button class="btn" id="b-nueva" type="button">＋ Crear ronda</button><div id="e-ed" class="error"></div>
+    <button class="btn sec" id="b-volver" type="button">← Volver al panel</button></div>`;
+  $('#b-volver').onclick = () => panelAnfitrion();
+  caja.querySelectorAll('[data-e]').forEach(b => b.onclick = () => editarRonda(b.dataset.e));
+  $('#b-nueva').onclick = async () => {
+    const x = await pide('ronda', { clave: claveAnf(), nombre: $('#n-ronda').value, preguntas: [] });
+    if (x.error) { $('#e-ed').textContent = x.error; return; }
+    editor(x.id);
+  };
+}
+function editarRonda(id, editando = -1) {
+  const R = ED.find(x => x.id === id); if (!R) return editor();
+  const guardar = async () => { const x = await pide('ronda', { clave: claveAnf(), id: R.id, nombre: R.nombre, preguntas: R.preguntas }); if (x.error) { aviso(x.error, 4000); return false; } return true; };
+  const q = editando >= 0 ? R.preguntas[editando] : null;
+  caja.innerHTML = `<div class="tarjeta form">
+    <label><b>Nombre de la ronda</b><input id="r-nombre" class="campo" maxlength="60" value="${esc(R.nombre)}" autocomplete="off"></label>
+    <div class="sep"><b>${R.preguntas.length ? 'Preguntas (' + R.preguntas.length + ')' : 'Todavía no hay preguntas'}</b></div>
+    ${R.preguntas.map((p, i) => `<div class="preg ${i === editando ? 'sel' : ''}"><div><b>${i + 1}. ${esc(p.texto)}</b><small>✔ ${esc(p.opciones[0])} · ✖ ${p.opciones.slice(1).map(esc).join(', ')}</small></div>
+      <span><button type="button" data-ed="${i}" aria-label="Editar">✏️</button><button type="button" data-del="${i}" aria-label="Borrar">🗑</button></span></div>`).join('')}
+    <div class="sep" id="form-q"><b>${q ? 'Corregir la pregunta ' + (editando + 1) : 'Añadir una pregunta'}</b></div>
+    <textarea id="q-texto" class="campo" maxlength="200" rows="2" placeholder="La pregunta. Ej.: ¿Cuántos años llevan casados los pastores?">${q ? esc(q.texto) : ''}</textarea>
+    <input id="q-ok" class="campo ok" maxlength="60" placeholder="✔ Respuesta correcta" autocomplete="off" value="${q ? esc(q.opciones[0]) : ''}">
+    ${[1, 2, 3].map(i => `<input class="campo q-mal" maxlength="60" placeholder="✖ Respuesta falsa ${i}${i > 1 ? ' (opcional)' : ''}" autocomplete="off" value="${q && q.opciones[i] ? esc(q.opciones[i]) : ''}">`).join('')}
+    <button class="btn" id="b-q" type="button">${q ? 'Guardar cambios' : '＋ Añadir pregunta'}</button><div id="e-q" class="error"></div>
+    ${q ? '<button class="btn sec" id="b-cancel" type="button">Cancelar</button>' : ''}
+    <button class="btn sec" id="b-volver" type="button">← Volver a las rondas</button>
+    ${R.serie ? '' : '<button class="btn sec" id="b-borrar-r" type="button" style="color:#F7B4B6">Borrar esta ronda</button>'}</div>`;
+  $('#r-nombre').onchange = async () => { const v = $('#r-nombre').value.trim(); if (v) { R.nombre = v; if (await guardar()) aviso('Nombre guardado ✓'); } };
+  $('#b-volver').onclick = () => editor();
+  if (q) { $('#b-cancel').onclick = () => editarRonda(id); $('#form-q').scrollIntoView({ block: 'start' }); }
+  caja.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editarRonda(id, +b.dataset.ed));
+  caja.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = '¿Borrar?'; return; }
+    const quitada = R.preguntas.splice(+b.dataset.del, 1); if (!(await guardar())) R.preguntas.splice(+b.dataset.del, 0, ...quitada); editarRonda(id);
+  });
+  $('#b-q').onclick = async () => {
+    const texto = $('#q-texto').value.replace(/\s+/g, ' ').trim(), buena = $('#q-ok').value.trim(), malas = [...caja.querySelectorAll('.q-mal')].map(i => i.value.trim()).filter(Boolean);
+    if (!texto) { $('#e-q').textContent = 'Escribe la pregunta'; return; }
+    if (!buena) { $('#e-q').textContent = 'Escribe la respuesta correcta'; return; }
+    if (!malas.length) { $('#e-q').textContent = 'Escribe al menos una respuesta falsa'; return; }
+    const nueva = { texto, opciones: [buena, ...malas] }, antes = R.preguntas.slice();
+    if (q) R.preguntas[editando] = nueva; else R.preguntas.push(nueva);
+    if (!(await guardar())) { R.preguntas = antes; return; }
+    aviso(q ? 'Pregunta corregida ✓' : 'Pregunta añadida ✓'); editarRonda(id);
+    if (!q) { const f = $('#form-q'); if (f) f.scrollIntoView({ block: 'start' }); }
+  };
+  const br = $('#b-borrar-r');
+  if (br) br.onclick = async () => {
+    if (!br.dataset.ok) { br.dataset.ok = 1; br.textContent = 'Pulsa otra vez para borrar la ronda entera'; return; }
+    await pide('ronda', { clave: claveAnf(), id: R.id, borrar: true }); editor();
+  };
 }
 $('#b-anf').onclick = formAnfitrion;
 

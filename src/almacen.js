@@ -74,7 +74,7 @@ export class Almacen extends DurableObject {
   // ===== Cena de Navidad: todo el estado de la noche en una sola clave =====
   async cenaLeer() {
     const e = (await this.ctx.storage.get('cena')) || {};
-    return { pin: '', t: 0, ronda: '', nombre: '', momento: null, jugadas: [], sumadas: [], usadas: [], general: {}, perfiles: {}, ...e };
+    return { pin: '', t: 0, ronda: '', nombre: '', momento: null, jugadas: [], sumadas: [], usadas: [], general: {}, perfiles: {}, rondas: {}, ...e };
   }
   async cenaAbrir({ pin, ronda, nombre, usar }) {
     const e = await this.cenaLeer();
@@ -97,6 +97,12 @@ export class Almacen extends DurableObject {
     e.perfiles[id] = { id, nombre, r, gracias };
     await this.ctx.storage.put('cena', e); return { ok: true, nombre };
   }
+  // Preguntas escritas por el anfitrión: guarda una ronda entera (o la borra si llega vacía)
+  async cenaRonda(id, ronda) {
+    const e = await this.cenaLeer();
+    if (ronda) e.rondas[id] = ronda; else delete e.rondas[id];
+    await this.ctx.storage.put('cena', e); return { ok: true, id };
+  }
   async cenaMomento(tipo) {
     const e = await this.cenaLeer();
     e.momento = tipo ? { tipo, t0: Date.now() } : null;
@@ -105,7 +111,7 @@ export class Almacen extends DurableObject {
   // Tras los ensayos: borra puntos y rondas jugadas (y, si se pide, también a los invitados apuntados)
   async cenaReiniciar(todo) {
     const e = await this.cenaLeer();
-    const n = { perfiles: todo ? {} : e.perfiles };
+    const n = { perfiles: todo ? {} : e.perfiles, rondas: e.rondas }; // las preguntas del anfitrión no se borran nunca aquí
     await this.ctx.storage.put('cena', n); return { ok: true };
   }
   async guardarInforme(inf) { await this.ctx.storage.put('inf:' + inf.pin, inf); }
