@@ -90,11 +90,11 @@ export class Almacen extends DurableObject {
     for (const j of lista) { const k = String(j.apodo).toLowerCase(); const a = e.general[k] || (e.general[k] = { apodo: j.apodo, puntos: 0, rondas: 0 }); a.puntos += j.puntos; a.rondas++; }
     await this.ctx.storage.put('cena', e); return { ok: true };
   }
-  async cenaPerfil({ id, nombre, r, gracias }) {
+  async cenaPerfil({ id, nombre, r, gracias, sueno }) {
     const e = await this.cenaLeer();
     if (!e.perfiles[id] && Object.keys(e.perfiles).length >= 120) return { error: 'Ya no caben más invitados' };
     if (Object.entries(e.perfiles).some(([k, p]) => k !== id && p.nombre.toLowerCase() === nombre.toLowerCase())) return { error: 'Ya hay alguien con ese nombre: añade tu apellido o un apodo' };
-    e.perfiles[id] = { id, nombre, r, gracias };
+    e.perfiles[id] = { id, nombre, r, gracias, sueno: sueno || '' };
     await this.ctx.storage.put('cena', e); return { ok: true, nombre };
   }
   // Preguntas escritas por el anfitrión: guarda una ronda entera (o la borra si llega vacía)

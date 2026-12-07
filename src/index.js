@@ -280,13 +280,14 @@ async function api(req, env, url, ruta) {
       if (!nombre) return json({ error: 'Escribe tu nombre' }, 400);
       if (!/^[\w-]{10,40}$/.test(id)) return json({ error: 'Vuelve a abrir la página' }, 400);
       const r = {}; for (const c of CENA.conocer) { const v = limpio(b.r && b.r[c.id], 50); if (v) r[c.id] = v; }
-      return json(await st.cenaPerfil({ id, nombre, r, gracias: limpio(b.gracias, 240) }));
+      return json(await st.cenaPerfil({ id, nombre, r, gracias: limpio(b.gracias, 240), sueno: limpio(b.sueno, 120) }));
     }
     // Las palabras para los pastores solo se ven cuando el anfitrión abre ese momento (o él mismo, con su clave)
     if (ruta === 'cena/gracias' && m === 'GET') {
       const e = await st.cenaLeer();
       if (!e.momento && !esAnfitrion(url.searchParams.get('clave'))) return json({ error: 'Todavía no' }, 403);
-      return json({ momento: e.momento, lista: Object.values(e.perfiles).filter(p => p.gracias).map(p => ({ nombre: p.nombre, texto: p.gracias })) }, 200, sinCache);
+      return json({ momento: e.momento, lista: Object.values(e.perfiles).filter(p => p.gracias).map(p => ({ nombre: p.nombre, texto: p.gracias })),
+        suenos: Object.values(e.perfiles).filter(p => p.sueno).map(p => ({ nombre: p.nombre, texto: p.sueno })) }, 200, sinCache);
     }
     // ----- A partir de aquí, solo el anfitrión -----
     const b = m === 'POST' ? await cuerpo() : { clave: url.searchParams.get('clave') };
@@ -326,7 +327,7 @@ async function api(req, env, url, ruta) {
     }
     if (ruta === 'cena/rondas' && m === 'GET') {
       const libres = conocerLibres();
-      return json({ invitados: gente.length, palabras: gente.filter(p => p.gracias).length, momento: e.momento, rondas: RONDAS.map(r => {
+      return json({ invitados: gente.length, palabras: gente.filter(p => p.gracias).length, suenos: gente.filter(p => p.sueno).length, momento: e.momento, rondas: RONDAS.map(r => {
         let n = 0, falta = '';
         if (r.tipo === 'trivial') { n = r.preguntas.length; if (!n) return null; }
         else if (nombres.length < 4) falta = 'Hacen falta al menos 4 invitados apuntados';

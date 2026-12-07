@@ -68,6 +68,34 @@
   .preg b{display:block;font-size:.95rem;line-height:1.25}.preg small{display:block;color:var(--suave);font-size:.8rem;margin-top:.15rem}
   .preg span{display:flex;gap:.2rem;flex:none}.preg button{background:rgba(255,255,255,.08);border:0;border-radius:10px;padding:.45em .55em;font-size:1rem;color:var(--texto);cursor:pointer}
   .campo.ok{border-color:#2FA36B}
+  /* Torre de Gracia: nuestra meta */
+  .torre{position:relative;display:block;width:100%;max-width:380px;border:0;padding:0;border-radius:20px;overflow:hidden;cursor:pointer;box-shadow:0 14px 30px -14px rgba(0,0,0,.85);outline:2px solid rgba(235,199,107,.55);outline-offset:-2px;background:#0B2219;text-align:left;color:#fff}
+  .torre img{display:block;width:100%;height:auto;aspect-ratio:760/364;object-fit:cover}
+  .torre span{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:.7rem .9rem;background:linear-gradient(180deg,transparent 30%,rgba(6,22,16,.88))}
+  .torre small{font-weight:800;color:var(--ambar);letter-spacing:.08em;text-transform:uppercase;font-size:.72rem}
+  .torre b{font-family:var(--tit);font-size:1.45rem;line-height:1.1}
+  .torre i{font-style:normal;font-size:.88rem;font-weight:700;opacity:.95}
+  #historia{position:fixed;inset:0;z-index:6;background:#000;display:none;user-select:none}
+  #historia.ver{display:block}
+  #historia .foto{position:absolute;inset:0;background:#07140F center/cover no-repeat;transition:opacity .5s}
+  #historia .foto.cabe{background-position:68% center}
+  #historia .velo{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,transparent 22%,transparent 48%,rgba(4,16,12,.93) 86%)}
+  #historia .barras{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:5px;z-index:2}
+  #historia .barras i{flex:1;height:4px;border-radius:9px;background:rgba(255,255,255,.35);overflow:hidden}
+  #historia .barras i::after{content:'';display:block;height:100%;width:0;background:#fff}
+  #historia .barras i.hecha::after{width:100%}
+  #historia .barras i.ahora::after{animation:llena var(--dur,5s) linear forwards}
+  @keyframes llena{to{width:100%}}
+  #historia .marca-t{position:absolute;top:calc(26px + env(safe-area-inset-top));left:14px;right:56px;z-index:2;font-weight:800;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7);text-align:left}
+  #historia .cerrar{position:absolute;top:calc(18px + env(safe-area-inset-top));right:8px;z-index:4;background:none;border:0;color:#fff;font-size:1.7rem;padding:.3rem .7rem;cursor:pointer;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  #historia .pie-h{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:1.2rem 1.3rem calc(1.6rem + env(safe-area-inset-bottom));text-align:left;display:grid;gap:.5rem}
+  #historia .pie-h small{color:var(--ambar);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.78rem}
+  #historia .pie-h h2{font-size:clamp(1.7rem,7.6vw,2.3rem);line-height:1.08;color:#fff}
+  #historia .pie-h p{margin:0;color:#F2EAD3;font-size:1.05rem;line-height:1.4}
+  #historia .pie-h .btn{margin-top:.5rem;font-size:1.15rem;padding:.85em}
+  #historia .toca{position:absolute;top:0;bottom:0;width:38%;z-index:1;background:none;border:0;cursor:pointer}
+  #historia .toca.der{right:0;width:62%}
+  .sueno{width:100%;border-radius:18px;display:block}
   .anf{background:none;border:0;color:var(--suave);font-size:.85rem;text-decoration:underline;cursor:pointer;margin-top:1.2rem;padding:.6rem}
   .copo{position:fixed;top:-20px;color:#fff;opacity:.55;z-index:0;pointer-events:none;animation:nieva linear infinite}
   @keyframes nieva{to{transform:translateY(105vh)}}
@@ -83,7 +111,15 @@
   <h2>Para nuestros <em>pastores</em></h2>
   <p class="dedica">Gracias por un año de entrega, de oración y de ejemplo. Esta noche queremos celebrar con ustedes todo lo que Dios ha hecho, porque son una bendición para nosotros.</p>
   <p class="firma-eq">— El equipo de Evangelismo</p>
-  <button class="btn" id="b-intro" type="button">Entrar a la cena ✨</button>
+  <button class="btn" id="b-intro" type="button">Continuar ✨</button>
+</section>
+<section id="historia" aria-label="Torre de Gracia, nuestra meta">
+  <div class="foto" id="h-foto"></div><div class="velo"></div>
+  <div class="barras" id="h-barras"></div>
+  <div class="marca-t">Torre de Gracia · nuestra meta</div>
+  <button class="cerrar" id="h-cerrar" type="button" aria-label="Cerrar">×</button>
+  <button class="toca" id="h-izq" type="button" aria-label="Anterior"></button><button class="toca der" id="h-der" type="button" aria-label="Siguiente"></button>
+  <div class="pie-h" id="h-pie"></div>
 </section>
 <main>
   <button class="medallon" id="medallon" type="button" aria-label="Ver la dedicatoria a nuestros pastores"><img src="cena-arte/pastores-m.jpg" alt="Nuestros pastores" width="124" height="124"></button>
@@ -91,6 +127,10 @@
   <h1>Cena de <em>Navidad</em></h1>
   <p class="sub">Equipo de Evangelismo</p>
   <div class="etiqueta">Lunes<b>21</b><span>de diciembre</span></div>
+  <button class="torre" id="b-torre" type="button" aria-label="Ver nuestra meta: Torre de Gracia">
+    <img src="cena-arte/torre-tira.jpg" alt="Torre de Gracia" width="760" height="364" loading="lazy">
+    <span><small>Nuestra meta</small><b>Torre de Gracia</b><i>No tardará. Ya comenzó. · Ver el sueño ▸</i></span>
+  </button>
   <div class="caja" id="caja"><div class="espera"><div class="puntos"><i></i><i></i><i></i></div></div></div>
   <button class="anf" id="b-anf" type="button">Soy el anfitrión</button>
 </main>
@@ -117,9 +157,40 @@
   let vista = false; try { vista = !!localStorage.getItem('cena-intro'); } catch {}
   const abrir = () => { intro.classList.remove('fuera'); intro.scrollTop = 0; };
   if (!vista && !new URLSearchParams(location.search).has('anfitrion')) abrir();
-  document.getElementById('b-intro').onclick = () => { intro.classList.add('fuera'); try { localStorage.setItem('cena-intro', '1'); } catch {} };
+  document.getElementById('b-intro').onclick = () => historia(() => { intro.classList.add('fuera'); try { localStorage.setItem('cena-intro', '1'); } catch {} });
   document.getElementById('medallon').onclick = () => { intro.querySelectorAll('*').forEach(e => e.style.animation = 'none'); abrir(); };
 })();
+
+// Torre de Gracia: la historia de nuestra meta, como las historias del móvil (toca para avanzar)
+const TORRE = [
+  { f: 'torre-6.jpg', k: 'Nuestra meta', t: 'Torre de Gracia', p: 'El castillo ya es nuestro. Ahora, juntos, lo vamos a levantar.' },
+  { f: 'torre-1.jpg', k: 'Ya comenzó', t: 'Piedra a piedra', p: 'Con planos, con manos y con mucha fe. Cada uno de nosotros pone algo.' },
+  { f: 'torre-2.jpg', k: 'Así lo soñamos', t: 'Un lugar donde todos son bienvenidos', p: 'Desde el primer saludo en la entrada.' },
+  { f: 'torre-3.jpg', k: 'Así lo soñamos', t: 'Puertas abiertas', p: 'Para cada persona que todavía no ha llegado.' },
+  { f: 'torre-4.jpg', k: 'Así lo soñamos', t: 'Un hogar para nuestros jóvenes', p: 'Donde crecer, jugar y encontrarse.', cabe: true },
+  { f: 'torre-5.jpg', k: 'Y un día…', t: 'Cortaremos la cinta juntos', p: 'No tardará. Ya comenzó.' }
+];
+let H = { i: 0, timer: null, fin: null };
+function historia(alTerminar) {
+  const el = $('#historia'), DUR = 5500;
+  H.fin = alTerminar || null; H.i = 0;
+  TORRE.forEach(x => { const im = new Image(); im.src = 'cena-arte/' + x.f; }); // se van cargando por detrás
+  $('#h-barras').innerHTML = TORRE.map(() => '<i></i>').join('');
+  const cerrar = () => { clearTimeout(H.timer); el.classList.remove('ver'); const f = H.fin; H.fin = null; if (f) f(); };
+  const ir = n => {
+    if (n >= TORRE.length) return; // en la última se queda, esperando el botón
+    H.i = Math.max(0, n); clearTimeout(H.timer);
+    const x = TORRE[H.i], ultima = H.i === TORRE.length - 1;
+    $('#h-foto').style.backgroundImage = `url(cena-arte/${x.f})`; $('#h-foto').classList.toggle('cabe', !!x.cabe);
+    [...$('#h-barras').children].forEach((b, k) => { b.className = k < H.i ? 'hecha' : ''; b.style.setProperty('--dur', DUR + 'ms'); });
+    void $('#h-barras').offsetWidth; $('#h-barras').children[H.i].className = ultima ? 'hecha' : 'ahora';
+    $('#h-pie').innerHTML = `<small>${x.k}</small><h2>${x.t}</h2><p>${x.p}</p>${ultima ? `<button class="btn" id="h-fin" type="button">${H.fin ? 'Entrar a la cena ✨' : 'Volver'}</button>` : ''}`;
+    if (ultima) $('#h-fin').onclick = cerrar; else H.timer = setTimeout(() => ir(H.i + 1), DUR);
+  };
+  $('#h-der').onclick = () => ir(H.i + 1); $('#h-izq').onclick = () => ir(H.i - 1); $('#h-cerrar').onclick = cerrar;
+  el.classList.add('ver'); ir(0);
+}
+document.getElementById('b-torre').onclick = () => historia();
 
 const HOST_LS = 'chispa-host-activa';
 const CONOCER = [['comida', 'Mi comida favorita', 'Ej.: la lasaña de mi madre'], ['nino', 'De pequeño quería ser…', 'Ej.: astronauta'], ['talento', 'Un talento que casi nadie conoce', 'Ej.: imito voces'], ['viaje', 'Un lugar al que sueño viajar', 'Ej.: Japón']];
@@ -168,16 +239,18 @@ async function general() {
 // ----- Apuntarse: nombre, «para conocernos» y unas palabras para los pastores -----
 function formPerfil() {
   vista = 'perfil';
-  const p = perfil || { nombre: '', r: {}, gracias: '' };
+  const p = perfil || { nombre: '', r: {}, gracias: '', sueno: '' };
   caja.innerHTML = `<div class="tarjeta form">
     <label><b>¿Cómo te llamas?</b><input id="f-nombre" class="campo" maxlength="20" placeholder="Tu nombre" autocomplete="off" value="${esc(p.nombre)}"></label>
     <div class="sep"><b>Para conocernos</b><small>Luego jugaremos a adivinar de quién es cada respuesta. ¡Que no sea muy obvia!</small></div>
     ${CONOCER.map(([id, et, ej]) => `<label><span>${et}</span><input class="campo" data-c="${id}" maxlength="50" placeholder="${ej}" autocomplete="off" value="${esc(p.r[id] || '')}"></label>`).join('')}
+    <div class="sep"><b>Nuestra meta: Torre de Gracia</b><small>El castillo ya es nuestro y falta levantarlo. ¿Qué sueñas ver allí? Al final de la noche los leeremos todos.</small></div>
+    <input id="f-sueno" class="campo" maxlength="120" placeholder="Mi sueño para Torre de Gracia es…" autocomplete="off" value="${esc(p.sueno || '')}">
     ${EQUIPO ? `<div class="sep"><b>Unas palabras para nuestros pastores</b><small>Un «gracias» con tu nombre. Al final de la noche las leeremos todos juntos. Es una sorpresa: ¡no se lo digas!</small></div>
     <textarea id="f-gracias" class="campo" maxlength="240" rows="3" placeholder="Gracias por…">${esc(p.gracias || '')}</textarea>` : ''}
     <button class="btn" id="b-guardar" type="button">${perfil ? 'Guardar' : '¡Listo!'}</button><div id="e-perfil" class="error"></div></div>`;
   $('#b-guardar').onclick = async () => {
-    const d = { id: (perfil && perfil.id) || nuevoId(), nombre: $('#f-nombre').value.replace(/\s+/g, ' ').trim(), r: {}, gracias: $('#f-gracias') ? $('#f-gracias').value.trim() : ((perfil && perfil.gracias) || '') };
+    const d = { id: (perfil && perfil.id) || nuevoId(), nombre: $('#f-nombre').value.replace(/\s+/g, ' ').trim(), r: {}, sueno: $('#f-sueno').value.trim(), gracias: $('#f-gracias') ? $('#f-gracias').value.trim() : ((perfil && perfil.gracias) || '') };
     caja.querySelectorAll('[data-c]').forEach(i => { if (i.value.trim()) d.r[i.dataset.c] = i.value.trim(); });
     if (!d.nombre) { $('#e-perfil').textContent = 'Escribe tu nombre'; $('#f-nombre').focus(); return; }
     $('#b-guardar').disabled = true;
@@ -197,6 +270,7 @@ async function verGracias(mom) {
   caja.innerHTML = `<div class="tarjeta espera"><div class="puntos"><i></i><i></i><i></i></div></div>`;
   const r = await pide('gracias');
   GR = (r.lista || []); clearInterval(grTimer);
+  const SU = r.suenos || [];
   const paso = () => {
     const i = Math.floor((Date.now() - mom.t0) / PASO) - 1; // el primer paso es el título
     if (i < 0) caja.innerHTML = `<div class="gr pop"><div class="grande">💛</div><h2>Queridos pastores…</h2><p class="sub">Esto es para ustedes.</p></div>`;
@@ -204,7 +278,12 @@ async function verGracias(mom) {
     else {
       clearInterval(grTimer);
       caja.innerHTML = `<div class="gr"><div class="grande">💛</div><h2>Gracias, pastores</h2><p class="sub">Son una bendición para nosotros.</p></div>
-        ${GR.map(g => `<div class="tarjeta nota"><p>«${esc(g.texto)}»</p><b>— ${esc(g.nombre)}</b></div>`).join('')}`;
+        ${GR.map(g => `<div class="tarjeta nota"><p>«${esc(g.texto)}»</p><b>— ${esc(g.nombre)}</b></div>`).join('')}
+        <div class="gr" style="padding-bottom:0"><small class="sub" style="color:var(--ambar);font-weight:800;letter-spacing:.08em;text-transform:uppercase">Y lo mejor está por venir</small><h2>Torre de Gracia</h2></div>
+        <img class="sueno" src="cena-arte/torre-final.jpg" alt="Torre de Gracia, el día de la inauguración" loading="lazy">
+        <p class="sub" style="font-family:var(--tit);font-size:1.25rem;color:#fff">No tardará. Ya comenzó.</p>
+        ${SU.length ? `<div class="gr" style="padding:.4rem 0 0"><h2 style="font-size:1.3rem">Lo que soñamos ver allí</h2></div>${SU.map(g => `<div class="tarjeta nota"><p>«${esc(g.texto)}»</p><b>— ${esc(g.nombre)}</b></div>`).join('')}` : ''}
+        <button class="btn sec" type="button" onclick="historia()">Ver de nuevo nuestra meta ▸</button>`;
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) confeti(80);
     }
   };
@@ -242,7 +321,7 @@ async function panelAnfitrion() {
   const a = actual || {}, abierta = a.pin && a.estado !== 'podio';
   caja.innerHTML = `<div class="tarjeta form">
     <h2 style="font-size:1.3rem">Panel del anfitrión</h2>
-    <p class="sub" style="font-size:.95rem">👥 <b>${r.invitados}</b> apuntados · 💛 <b>${r.palabras}</b> han escrito a los pastores</p>
+    <p class="sub" style="font-size:.95rem">👥 <b>${r.invitados}</b> apuntados · 💛 <b>${r.palabras}</b> han escrito a los pastores · 🏰 <b>${r.suenos}</b> sueños</p>
     ${perfil ? '' : '<p class="sub" style="font-size:.9rem;color:#F7B4B6">Apúntate tú también (botón «Volver») antes de abrir una ronda: así entras con tu nombre.</p>'}
     ${abierta ? `<a class="btn" href="jugar?pin=${a.pin}">▶ Volver a la ronda abierta</a><p class="sub" style="font-size:.9rem">«${esc(a.ronda || '')}» sigue en marcha.</p>` : ''}
     <div class="sep"><b>Abrir una ronda</b><small>Cada ronda son unas 8 preguntas. Los invitados pasan solos.</small></div>
