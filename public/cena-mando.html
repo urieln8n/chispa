@@ -47,7 +47,7 @@
 </style>
 </head>
 <body class="tema-cena">
-<div class="barra"><b><span class="luz" id="luz"></span><span id="titulo">Mando</span></b><a href="./?anfitrion">← Panel</a></div>
+<div class="barra"><b><span class="luz" id="luz"></span><span id="titulo">Mando</span></b><a href="./?anfitrion">Guion</a></div>
 <div id="aviso-red">Sin conexión. Reconectando… No toques nada: en cuanto vuelva, sigues donde estabas.</div>
 <main id="zona"><p class="nota">Conectando con la partida…</p></main>
 <div class="pie"><button class="btn" id="boton" type="button" disabled>…</button><small id="sub"></small></div>
@@ -147,13 +147,13 @@ function pintar(soloMarcas) {
     b = 'Siguiente pregunta ▶'; s = `Quedan ${E.total - E.indice - 1}`;
   } else if (E.estado === 'podio' && E.sinPuntos) {
     h = `<p class="paso">Fin de la ronda</p><div class="enorme" style="font-size:3rem">💛</div><h1>Ronda terminada</h1><p class="nota">Esta ronda no tenía puntos. Los invitados esperan lo siguiente.</p>`;
-    b = '▶ Volver al panel'; s = 'Para abrir otra ronda o el momento final';
+    b = '▶ Siguiente paso del guion'; s = 'Vuelves al guion de la noche';
   } else if (E.estado === 'podio') {
     const p = (E.podio && E.podio.podio) || [];
     h = `<p class="paso">Fin de la ronda</p><h1>🏆 Podio</h1>
       <div class="lista">${p.map((j, i) => `<div><span>${['🥇', '🥈', '🥉'][i]} ${esc(j.apodo)}</span><span>${j.puntos}</span></div>`).join('')}</div>
       <div id="general"></div><p class="nota">Los invitados ven su puesto y esperan. Cuando abras otra ronda, pasan solos.</p>`;
-    b = '▶ Abrir otra ronda'; s = 'Vuelves al panel para elegirla';
+    b = '▶ Siguiente paso del guion'; s = 'Vuelves al guion de la noche';
     fetch(BASE + 'api/cena/general', { cache: 'no-store' }).then(x => x.json()).then(g => { const c = $('#general'); if (c && g.top && g.rondas > 1) c.innerHTML = `<h1 style="font-size:1.25rem;margin:.8rem 0 .5rem">⭐ Clasificación de la noche</h1><div class="lista">${g.top.slice(0, 8).map((j, i) => `<div><span>${i + 1}. ${esc(j.apodo)}</span><span>${j.puntos}</span></div>`).join('')}</div>`; }).catch(() => {});
   } else { h = '<p class="nota">Conectando con la partida…</p>'; b = '…'; boton.disabled = true; }
   const dicho = $('#dicho'); if (dicho) E.dicho = dicho.value; // no perder lo escrito al repintar
