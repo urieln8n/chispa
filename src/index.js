@@ -327,7 +327,7 @@ async function api(req, env, url, ruta) {
     }
     if (ruta === 'cena/rondas' && m === 'GET') {
       const libres = conocerLibres();
-      return json({ invitados: gente.length, palabras: gente.filter(p => p.gracias).length, suenos: gente.filter(p => p.sueno).length, momento: e.momento, rondas: RONDAS.map(r => {
+      return json({ mando: e.pin && e.claveHost ? { pin: e.pin, claveHost: e.claveHost } : null, lista: nombres, invitados: gente.length, palabras: gente.filter(p => p.gracias).length, suenos: gente.filter(p => p.sueno).length, momento: e.momento, rondas: RONDAS.map(r => {
         let n = 0, falta = '';
         if (r.tipo === 'trivial') { n = r.preguntas.length; if (!n) return null; }
         else if (nombres.length < 4) falta = 'Hacen falta al menos 4 invitados apuntados';
@@ -367,7 +367,7 @@ async function api(req, env, url, ruta) {
       for (let i = 0; i < 8; i++) {
         const pin = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
         const res = await juego(env, pin).crear(pin, { titulo: ronda.nombre, preguntas, cierre: null });
-        if (!res.ocupado) { await st.cenaAbrir({ pin, ronda: ronda.id, nombre: ronda.nombre, usar }); return json({ ...res, n: preguntas.length, ronda: ronda.nombre }); }
+        if (!res.ocupado) { await st.cenaAbrir({ pin, ronda: ronda.id, nombre: ronda.nombre, usar, claveHost: res.claveHost }); return json({ ...res, n: preguntas.length, ronda: ronda.nombre }); }
       }
       return json({ error: 'No se ha podido crear la partida, prueba otra vez' }, 503);
     }

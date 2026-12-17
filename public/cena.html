@@ -96,6 +96,7 @@
   #historia .toca{position:absolute;top:0;bottom:0;width:38%;z-index:1;background:none;border:0;cursor:pointer}
   #historia .toca.der{right:0;width:62%}
   .sueno{width:100%;border-radius:18px;display:block}
+  .chips{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center}.chips span{background:var(--noche3);border-radius:999px;padding:.3em .8em;font-weight:800;font-size:.88rem}
   .anf{background:none;border:0;color:var(--suave);font-size:.85rem;text-decoration:underline;cursor:pointer;margin-top:1.2rem;padding:.6rem}
   .copo{position:fixed;top:-20px;color:#fff;opacity:.55;z-index:0;pointer-events:none;animation:nieva linear infinite}
   @keyframes nieva{to{transform:translateY(105vh)}}
@@ -109,6 +110,7 @@
   <div class="marco"><img src="cena-arte/pastores.jpg" alt="Nuestros pastores"></div>
   <p class="kicker">Con todo nuestro cariño</p>
   <h2>Para nuestros <em>pastores</em></h2>
+  <p class="kicker" style="font-size:1.25rem;animation-delay:1.8s">Gustavo y Valeria</p>
   <p class="dedica">Gracias por un año de entrega, de oración y de ejemplo. Esta noche queremos celebrar con ustedes todo lo que Dios ha hecho, porque son una bendición para nosotros.</p>
   <p class="firma-eq">— El equipo de Evangelismo</p>
   <button class="btn" id="b-intro" type="button">Continuar ✨</button>
@@ -246,7 +248,7 @@ function formPerfil() {
     ${CONOCER.map(([id, et, ej]) => `<label><span>${et}</span><input class="campo" data-c="${id}" maxlength="50" placeholder="${ej}" autocomplete="off" value="${esc(p.r[id] || '')}"></label>`).join('')}
     <div class="sep"><b>Nuestra meta: Torre de Gracia</b><small>El castillo ya es nuestro y falta levantarlo. ¿Qué sueñas ver allí? Al final de la noche los leeremos todos.</small></div>
     <input id="f-sueno" class="campo" maxlength="120" placeholder="Mi sueño para Torre de Gracia es…" autocomplete="off" value="${esc(p.sueno || '')}">
-    ${EQUIPO ? `<div class="sep"><b>Unas palabras para nuestros pastores</b><small>Un «gracias» con tu nombre. Al final de la noche las leeremos todos juntos. Es una sorpresa: ¡no se lo digas!</small></div>
+    ${EQUIPO ? `<div class="sep"><b>Unas palabras para los pastores Gustavo y Valeria</b><small>Un «gracias» con tu nombre. Al final de la noche las leeremos todos juntos. Es una sorpresa: ¡no se lo digas!</small></div>
     <textarea id="f-gracias" class="campo" maxlength="240" rows="3" placeholder="Gracias por…">${esc(p.gracias || '')}</textarea>` : ''}
     <button class="btn" id="b-guardar" type="button">${perfil ? 'Guardar' : '¡Listo!'}</button><div id="e-perfil" class="error"></div></div>`;
   $('#b-guardar').onclick = async () => {
@@ -275,11 +277,11 @@ async function verGracias(mom) {
   const paso = () => {
     if (vista !== 'gracias') { clearInterval(grTimer); GR = null; return; }
     const i = Math.floor((Date.now() - mom.t0) / PASO) - 1; // el primer paso es el título
-    if (i < 0) caja.innerHTML = `<div class="gr pop"><div class="grande">💛</div><h2>Queridos pastores…</h2><p class="sub">Esto es para ustedes.</p></div>`;
+    if (i < 0) caja.innerHTML = `<div class="gr pop"><div class="grande">💛</div><h2>Queridos pastores Gustavo y Valeria…</h2><p class="sub">Esto es para ustedes.</p></div>`;
     else if (i < GR.length) { if (caja.dataset.i !== String(i)) { caja.dataset.i = i; caja.innerHTML = `<div class="gr pop"><p class="cita">«${esc(GR[i].texto)}»</p><p class="firma">— ${esc(GR[i].nombre)}</p><small class="sub">${i + 1} de ${GR.length}</small></div>`; } }
     else {
       clearInterval(grTimer);
-      caja.innerHTML = `<div class="gr"><div class="grande">💛</div><h2>Gracias, pastores</h2><p class="sub">Son una bendición para nosotros.</p></div>
+      caja.innerHTML = `<div class="gr"><div class="grande">💛</div><h2>Gracias, Gustavo y Valeria</h2><p class="sub">Son una bendición para nosotros.</p></div>
         ${GR.map(g => `<div class="tarjeta nota"><p>«${esc(g.texto)}»</p><b>— ${esc(g.nombre)}</b></div>`).join('')}
         <div class="gr" style="padding-bottom:0"><small class="sub" style="color:var(--ambar);font-weight:800;letter-spacing:.08em;text-transform:uppercase">Y lo mejor está por venir</small><h2>Torre de Gracia</h2></div>
         <img class="sueno" src="cena-arte/torre-final.jpg" alt="Torre de Gracia, el día de la inauguración" loading="lazy">
@@ -324,9 +326,10 @@ async function panelAnfitrion() {
   caja.innerHTML = `<div class="tarjeta form">
     <h2 style="font-size:1.3rem">Panel del anfitrión</h2>
     <p class="sub" style="font-size:.95rem">👥 <b>${r.invitados}</b> apuntados · 💛 <b>${r.palabras}</b> han escrito a los pastores · 🏰 <b>${r.suenos}</b> sueños</p>
-    ${perfil ? '' : '<p class="sub" style="font-size:.9rem;color:#F7B4B6">Apúntate tú también (botón «Volver») antes de abrir una ronda: así entras con tu nombre.</p>'}
-    ${abierta ? `<a class="btn" href="jugar?pin=${a.pin}">▶ Volver a la ronda abierta</a><p class="sub" style="font-size:.9rem">«${esc(a.ronda || '')}» sigue en marcha.</p>` : ''}
-    <div class="sep"><b>Abrir una ronda</b><small>Cada ronda son unas 8 preguntas. Los invitados pasan solos.</small></div>
+    <details><summary>Ver quién se ha apuntado</summary><div class="chips" style="margin-top:.6rem">${(r.lista || []).map(n => `<span>${esc(n)}</span>`).join('') || '<span>Aún nadie</span>'}</div></details>
+    <p class="sub" style="font-size:.9rem">Tú llevas la noche desde el mando y no juegas. Al abrir una ronda, tu móvil pasa a ser el panel de control.</p>
+    ${abierta ? `<a class="btn" href="cena-mando?pin=${a.pin}">▶ Volver al mando de la ronda abierta</a><p class="sub" style="font-size:.9rem">«${esc(a.ronda || '')}» sigue en marcha.</p>` : ''}
+    <div class="sep"><b>Abrir una ronda</b><small>Los invitados pasan solos de una ronda a otra. No abras una ronda nueva hasta que acabe la anterior.</small></div>
     ${r.rondas.map(x => `<button class="btn ${x.veces ? 'sec' : ''} ronda" type="button" data-r="${x.id}" ${x.falta ? 'disabled' : ''}>${esc(x.nombre)}<small>${x.falta ? esc(x.falta) : x.veces ? 'Jugada ' + x.veces + (x.veces === 1 ? ' vez' : ' veces') + (x.tipo === 'trivial' ? '' : ' · salen preguntas nuevas') : x.tipo === 'trivial' ? x.n + ' preguntas' : 'Se crea sola con los invitados'}</small></button>`).join('')}
     <div id="e-ronda" class="error"></div>
     <button class="btn sec" id="b-editor" type="button">✏️ Crear y editar preguntas</button>
@@ -351,7 +354,7 @@ async function panelAnfitrion() {
     const x = await pide('partida', { clave: c, ronda: b.dataset.r });
     if (x.error) { $('#e-ronda').textContent = x.error; b.disabled = false; return; }
     ls(HOST_LS, { pin: x.pin, claveHost: x.claveHost, t: Date.now() });
-    location.href = 'jugar?pin=' + x.pin;
+    location.href = 'cena-mando?pin=' + x.pin; // el anfitrión lleva la ronda desde el mando, sin jugar
   });
   $('#b-gracias').onclick = async () => { await pide('momento', { clave: c, tipo: r.momento ? null : 'gracias' }); await mirar(); if (r.momento) panelAnfitrion(); else pintar(); };
   const doble = (b, todo) => b.onclick = async () => {

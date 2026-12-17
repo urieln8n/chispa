@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E2A20">
+<title>Mando · Cena de Navidad</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body{padding-bottom:8.5rem}
+  .barra{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.7rem 1rem;background:rgba(10,32,24,.96);border-bottom:1px solid rgba(235,199,107,.3)}
+  .barra b{font-family:var(--tit);color:var(--ambar);font-size:1.05rem;line-height:1.15}
+  .barra a{color:var(--suave);font-size:.85rem;font-weight:800;white-space:nowrap}
+  .luz{display:inline-block;width:10px;height:10px;border-radius:50%;background:#4FC48A;margin-right:.4rem;box-shadow:0 0 8px #4FC48A}
+  .luz.mal{background:#F06A6F;box-shadow:0 0 8px #F06A6F;animation:parpadea 1s infinite}
+  @keyframes parpadea{50%{opacity:.3}}
+  main{max-width:520px;margin:0 auto;padding:1rem;display:grid;gap:.9rem;text-align:center}
+  .paso{color:var(--ambar);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem;margin:0}
+  h1{font-size:1.55rem;line-height:1.2}
+  .enorme{font-family:var(--tit);font-size:4.2rem;line-height:1;color:#fff}
+  .chips{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center}
+  .chips span{background:var(--noche3);border-radius:999px;padding:.3em .8em;font-weight:800;font-size:.9rem}
+  .chips span.off{opacity:.45;text-decoration:line-through}
+  .ops{display:grid;gap:.45rem;text-align:left}
+  .op{position:relative;overflow:hidden;background:var(--noche3);border-radius:14px;padding:.65em .8em;font-weight:800;display:flex;justify-content:space-between;gap:.6rem;border:2px solid transparent}
+  .op.ok{border-color:#4FC48A;background:rgba(31,138,87,.35)}
+  .op i{position:absolute;left:0;top:0;bottom:0;background:rgba(235,199,107,.22);z-index:0;transition:width .5s}
+  .op span,.op b{position:relative;z-index:1}
+  .reloj{height:10px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}
+  .reloj i{display:block;height:100%;background:var(--ambar);width:100%}
+  .lista{display:grid;gap:.35rem;text-align:left}
+  .lista div{display:flex;justify-content:space-between;gap:.8rem;background:var(--noche3);border-radius:12px;padding:.55em .8em;font-weight:800}
+  .lista div:first-child{outline:2px solid var(--ambar)}
+  .nota{color:var(--suave);font-size:.92rem;margin:0}
+  .pie{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:.8rem 1rem calc(.9rem + env(safe-area-inset-bottom));background:rgba(10,32,24,.97);border-top:1px solid rgba(235,199,107,.35);display:grid;gap:.4rem;justify-items:center}
+  .pie .btn{width:100%;max-width:520px;font-size:1.3rem;padding:1em}
+  .pie .btn:disabled{opacity:.45}
+  .pie small{color:var(--suave);font-size:.85rem;min-height:1.1em}
+  #aviso-red{display:none;background:#7A1418;color:#fff;font-weight:800;padding:.6rem 1rem;text-align:center}
+  #aviso-red.ver{display:block}
+</style>
+</head>
+<body class="tema-cena">
+<div class="barra"><b><span class="luz" id="luz"></span><span id="titulo">Mando</span></b><a href="./?anfitrion">← Panel</a></div>
+<div id="aviso-red">Sin conexión. Reconectando… No toques nada: en cuanto vuelva, sigues donde estabas.</div>
+<main id="zona"><p class="nota">Conectando con la partida…</p></main>
+<div class="pie"><button class="btn" id="boton" type="button" disabled>…</button><small id="sub"></small></div>
+<script src="comun.js"></script>
+<script>
+const PIN = new URLSearchParams(location.search).get('pin') || '';
+const zona = $('#zona'), boton = $('#boton'), sub = $('#sub');
+const ls = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+let CLAVE = (() => { const h = ls('chispa-host-activa'); return h && h.pin === PIN ? h.claveHost : ''; })();
+const E = { estado: '', titulo: '', indice: -1, total: 0, jugadores: [], q: null, respondieron: 0, conteo: null, ultima: false, top: [], podio: null, desfase: 0 };
+let socket = null, tic = null, candado = null, pantalla = null;
+
+// Que el móvil no se apague mientras se lleva la partida
+async function despierto() { try { if ('wakeLock' in navigator) pantalla = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) despierto(); });
+
+// Si este móvil no abrió la ronda (o se cambió de móvil), se recupera el mando con la clave del anfitrión
+async function recuperarClave() {
+  let c = ''; try { c = localStorage.getItem('cena-clave') || ''; } catch {}
+  if (!c) return false;
+  const r = await fetch(BASE + 'api/cena/rondas?clave=' + encodeURIComponent(c), { cache: 'no-store' }).then(x => x.json()).catch(() => null);
+  if (!r || !r.mando || r.mando.pin !== PIN) return false;
+  CLAVE = r.mando.claveHost; try { localStorage.setItem('chispa-host-activa', JSON.stringify({ pin: PIN, claveHost: CLAVE, t: Date.now() })); } catch {}
+  return true;
+}
+function fuera(msg) {
+  zona.innerHTML = `<h1>${msg}</h1><p class="nota">Vuelve al panel del anfitrión y abre la ronda desde allí.</p>`;
+  boton.disabled = false; boton.textContent = '← Ir al panel'; boton.onclick = () => location.href = './?anfitrion'; sub.textContent = '';
+}
+
+function aplicar(est) {
+  Object.assign(E, { estado: est.estado, titulo: est.titulo, indice: est.indice, total: est.total, jugadores: est.jugadores || [] });
+  const m = est.mando;
+  if (m) { E.q = { texto: m.texto, opciones: m.opciones, voto: m.voto, correcta: m.correcta, ganadoras: m.ganadoras, fin: m.fin }; E.desfase = Date.now() - m.ahora; E.respondieron = m.respondieron; E.conteo = m.conteo; E.top = m.top; E.ultima = est.indice >= est.total - 1; }
+  if (est.final) E.podio = est.final;
+  pintar();
+}
+const nJug = () => E.jugadores.length;
+const conectados = () => E.jugadores.filter(j => j.conectado !== false).length;
+
+function pintar() {
+  clearInterval(tic);
+  $('#titulo').textContent = E.titulo || 'Mando';
+  const q = E.q, n = nJug();
+  let h = '', b = '', s = '';
+  if (E.estado === 'sala') {
+    h = `<p class="paso">Sala de espera</p><div class="enorme">${n}</div><h1>${n === 1 ? 'persona ha entrado' : 'personas han entrado'}</h1>
+      <div class="chips">${E.jugadores.map(j => `<span class="${j.conectado === false ? 'off' : ''}">${esc(j.apodo)}</span>`).join('') || '<span>Aún nadie</span>'}</div>
+      <p class="nota">Diles que abran la web y toquen «Entrar a jugar». Cuando estén todos, empieza. Quien llegue tarde puede entrar igual.</p>`;
+    b = `▶ Empezar la ronda (${n})`; boton.disabled = n < 1; s = `${E.total} preguntas`;
+  } else if (E.estado === 'pregunta' && q) {
+    h = `<p class="paso">${q.voto ? 'Votación' : 'Pregunta'} ${E.indice + 1} de ${E.total}</p><h1>${esc(q.texto)}</h1>
+      <div class="reloj"><i id="reloj"></i></div>
+      <div class="enorme" id="resp">${E.respondieron}<span style="font-size:1.6rem;color:var(--suave)"> de ${n}</span></div><p class="nota">han respondido</p>
+      <div class="ops">${q.opciones.map((o, i) => `<div class="op ${!q.voto && i === q.correcta ? 'ok' : ''}"><span>${!q.voto && i === q.correcta ? '✔ ' : ''}${esc(o)}</span></div>`).join('')}</div>
+      <p class="nota">${q.voto ? 'No hay respuesta correcta: puntúa quien vote como la mayoría.' : 'Solo tú ves cuál es la correcta.'} Se cierra sola cuando respondan todos o se acabe el tiempo.</p>`;
+    b = 'Cerrar la pregunta ya'; s = 'No hace falta pulsar: se cierra sola';
+    const dur = Math.max(1, (q.fin - (Date.now() - E.desfase)));
+    const total = dur; const t0 = Date.now();
+    tic = setInterval(() => { const r = $('#reloj'); if (!r) return; const queda = Math.max(0, total - (Date.now() - t0)); r.style.width = Math.min(100, queda / Math.max(total, 1) * 100) + '%'; sub.textContent = queda > 0 ? `Quedan ${Math.ceil(queda / 1000)} s · se cierra sola` : 'Cerrando…'; }, 250);
+  } else if (E.estado === 'resultado' && q) {
+    const c = E.conteo || q.opciones.map(() => 0), max = Math.max(1, ...c), buenas = q.voto ? (q.ganadoras || []) : [q.correcta];
+    const aciertos = buenas.reduce((a, i) => a + (c[i] || 0), 0);
+    h = `<p class="paso">${q.voto ? 'Resultado de la votación' : 'Respuesta'} ${E.indice + 1} de ${E.total}</p><h1>${esc(q.texto)}</h1>
+      <div class="ops">${q.opciones.map((o, i) => `<div class="op ${buenas.includes(i) ? 'ok' : ''}"><i style="width:${(c[i] || 0) / max * 100}%"></i><span>${buenas.includes(i) ? (q.voto ? '🏅 ' : '✔ ') : ''}${esc(o)}</span><b>${c[i] || 0}</b></div>`).join('')}</div>
+      <p class="nota">${q.voto ? `Votaron ${E.respondieron} de ${n}.` : `Acertaron <b style="color:#fff">${aciertos}</b> de ${n}. Respondieron ${E.respondieron}.`} Es buen momento para comentarla en voz alta.</p>`;
+    b = E.ultima ? 'Ver el podio 🏆' : 'Ver la clasificación'; s = E.ultima ? 'Era la última pregunta' : '';
+  } else if (E.estado === 'ranking') {
+    h = `<p class="paso">Clasificación tras la pregunta ${E.indice + 1}</p><h1>Así va la ronda</h1>
+      <div class="lista">${(E.top || []).map((j, i) => `<div><span>${i + 1}. ${esc(j.apodo)}</span><span>${j.puntos}</span></div>`).join('')}</div>`;
+    b = 'Siguiente pregunta ▶'; s = `Quedan ${E.total - E.indice - 1}`;
+  } else if (E.estado === 'podio') {
+    const p = (E.podio && E.podio.podio) || [];
+    h = `<p class="paso">Fin de la ronda</p><h1>🏆 Podio</h1>
+      <div class="lista">${p.map((j, i) => `<div><span>${['🥇', '🥈', '🥉'][i]} ${esc(j.apodo)}</span><span>${j.puntos}</span></div>`).join('')}</div>
+      <div id="general"></div><p class="nota">Los invitados ven su puesto y esperan. Cuando abras otra ronda, pasan solos.</p>`;
+    b = '▶ Abrir otra ronda'; s = 'Vuelves al panel para elegirla';
+    fetch(BASE + 'api/cena/general', { cache: 'no-store' }).then(x => x.json()).then(g => { const c = $('#general'); if (c && g.top && g.rondas > 1) c.innerHTML = `<h1 style="font-size:1.25rem;margin:.8rem 0 .5rem">⭐ Clasificación de la noche</h1><div class="lista">${g.top.slice(0, 8).map((j, i) => `<div><span>${i + 1}. ${esc(j.apodo)}</span><span>${j.puntos}</span></div>`).join('')}</div>`; }).catch(() => {});
+  } else { h = '<p class="nota">Conectando con la partida…</p>'; b = '…'; boton.disabled = true; }
+  zona.innerHTML = h; boton.textContent = b; sub.textContent = s;
+  if (E.estado !== 'sala' && E.estado) boton.disabled = false;
+  boton.className = 'btn' + (E.estado === 'pregunta' ? ' sec' : '');
+  // Candado de un segundo tras cada cambio: un doble toque sin querer no salta dos pasos
+  clearTimeout(candado); const habil = !boton.disabled; if (habil) { boton.disabled = true; candado = setTimeout(() => { boton.disabled = E.estado === 'sala' && nJug() < 1; }, 1100); }
+}
+
+boton.onclick = () => {
+  if (E.estado === 'podio') { location.href = './?anfitrion'; return; }
+  if (!socket || !socket.connected) return;
+  boton.disabled = true;
+  socket.emit('host:siguiente', { claveHost: CLAVE }, r => { if (r && r.error) aviso(r.error, 4000); });
+};
+
+async function arrancar() {
+  if (!/^\d{6}$/.test(PIN)) return fuera('Falta la partida');
+  if (!CLAVE && !(await recuperarClave())) return fuera('Este móvil no tiene el mando de esta ronda');
+  despierto();
+  socket = conectarJuego(PIN);
+  socket.on('connect', () => {
+    $('#luz').classList.remove('mal'); $('#aviso-red').classList.remove('ver');
+    socket.emit('host:reanudar', { claveHost: CLAVE }, async r => {
+      if (!r || r.error) { if (await recuperarClave()) return location.reload(); return fuera('Esa ronda ya no existe'); }
+      aplicar(r.estado);
+    });
+  });
+  socket.on('disconnect', () => { $('#luz').classList.add('mal'); $('#aviso-red').classList.add('ver'); boton.disabled = true; });
+  socket.on('host:jugadores', l => { E.jugadores = l; if (E.estado === 'sala') pintar(); });
+  socket.on('host:pregunta', d => { E.estado = 'pregunta'; E.indice = d.indice; E.total = d.total; E.respondieron = 0; E.conteo = null; E.desfase = Date.now() - d.ahora;
+    E.q = { texto: d.texto, opciones: d.opciones, voto: d.voto, correcta: d.correcta, ganadoras: [], fin: d.fin }; pintar(); });
+  socket.on('host:respuestas', d => { E.respondieron = d.respondieron; const r = $('#resp'); if (r && E.estado === 'pregunta') r.firstChild.nodeValue = d.respondieron; });
+  socket.on('host:resultado', d => { E.estado = 'resultado'; E.conteo = d.conteo; E.respondieron = d.respondieron; E.ultima = d.ultima; if (E.q) { E.q.ganadoras = d.ganadoras || []; E.q.correcta = d.correcta; } pintar(); });
+  socket.on('host:ranking', d => { E.estado = 'ranking'; E.top = d.top; pintar(); });
+  socket.on('host:podio', d => { E.estado = 'podio'; E.podio = d; pintar(); });
+}
+arrancar();
+</script>
+</body>
+</html>

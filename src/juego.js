@@ -149,7 +149,16 @@ export class Juego extends DurableObject {
     const g = this.g;
     return { pin: g.pin, titulo: g.quiz.titulo, estado: g.estado, indice: g.indice, total: g.quiz.preguntas.length, jugadores: this.publicos(), informe: g.informe,
       // Si se recarga la pantalla con la partida terminada, se vuelve a ver el podio
-      final: g.estado === 'podio' ? { podio: this.ranking().slice(0, 3).map(p => ({ apodo: p.apodo, puntos: p.puntos })), total: g.jugadores.size, cierre: g.quiz.cierre || null } : null };
+      final: g.estado === 'podio' ? { podio: this.ranking().slice(0, 3).map(p => ({ apodo: p.apodo, puntos: p.puntos })), total: g.jugadores.size, cierre: g.quiz.cierre || null } : null,
+      // Para el mando del anfitrión: si recarga o se le corta la conexión a media pregunta, recupera la pantalla exacta
+      mando: this.detalleMando() };
+  }
+  detalleMando() {
+    const g = this.g, q = g.indice >= 0 ? this.pregunta() : null, resp = g.respuestas || new Map();
+    if (!q) return null;
+    const conteo = q.opciones.map(() => 0); for (const r of resp.values()) conteo[r.opcion]++;
+    return { texto: q.texto, opciones: q.opciones, voto: !!q.voto, correcta: q.correcta, ganadoras: q.ganadoras || [], fin: g.fin || 0, ahora: Date.now(),
+      respondieron: resp.size, conteo, top: this.ranking().slice(0, 5).map(p => ({ apodo: p.apodo, puntos: p.puntos })) };
   }
 
   siguiente() {
@@ -164,7 +173,7 @@ export class Juego extends DurableObject {
     g.estado = 'pregunta'; g.respuestas = new Map();
     g.inicio = Date.now() + 3000; g.fin = g.inicio + q.tiempo * 1000;
     const datos = { indice: g.indice, total: g.quiz.preguntas.length, texto: q.texto, opciones: q.opciones, imagen: q.imagen || '', tiempo: q.tiempo, empiezaEn: 3000, voto: !!q.voto };
-    this.aHosts('host:pregunta', datos);
+    this.aHosts('host:pregunta', { ...datos, correcta: q.correcta, fin: g.fin, ahora: Date.now() });
     this.aJugadores('jugador:pregunta', datos);
     clearTimeout(g.timer);
     g.timer = setTimeout(() => this.terminarPregunta(), g.fin - Date.now() + 300);
@@ -196,7 +205,7 @@ export class Juego extends DurableObject {
       p.ultimo = { ganados, acierto, respondio: !!r };
     }
     this.guardar();
-    this.aHosts('host:resultado', { correcta: q.correcta, conteo, respondieron: g.respuestas.size, jugadores: g.jugadores.size, ultima: g.indice === g.quiz.preguntas.length - 1, reflexion: q.reflexion || null });
+    this.aHosts('host:resultado', { correcta: q.correcta, ganadoras: q.ganadoras || [], conteo, respondieron: g.respuestas.size, jugadores: g.jugadores.size, ultima: g.indice === g.quiz.preguntas.length - 1, reflexion: q.reflexion || null });
     const rk = this.ranking();
     rk.forEach((p, i) => this.aJugador(p, 'jugador:resultado', { ...this.resultado(p, rk, i), reflexion: q.reflexion || null }));
   }

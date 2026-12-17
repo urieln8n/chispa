@@ -76,9 +76,9 @@ export class Almacen extends DurableObject {
     const e = (await this.ctx.storage.get('cena')) || {};
     return { pin: '', t: 0, ronda: '', nombre: '', momento: null, jugadas: [], sumadas: [], usadas: [], general: {}, perfiles: {}, rondas: {}, ...e };
   }
-  async cenaAbrir({ pin, ronda, nombre, usar }) {
+  async cenaAbrir({ pin, ronda, nombre, usar, claveHost }) {
     const e = await this.cenaLeer();
-    Object.assign(e, { pin, ronda, nombre, t: Date.now(), momento: null });
+    Object.assign(e, { pin, ronda, nombre, claveHost: claveHost || '', t: Date.now(), momento: null });
     e.usadas = [...new Set([...e.usadas, ...(usar || [])])];
     await this.ctx.storage.put('cena', e); return { ok: true };
   }
