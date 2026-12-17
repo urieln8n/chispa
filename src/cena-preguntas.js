@@ -25,7 +25,6 @@ export const CENA = {
       { tipo: 'revela', texto: '¿Quién de los dos es más dormilón?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
       { tipo: 'revela', texto: '¿Quién habla más?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
       { tipo: 'revela', texto: '¿Quién tiene más sentido del humor?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
-      { tipo: 'revela', texto: '¿Quién es más exigente?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
       { tipo: 'revela', texto: '¿Quién toma las decisiones más rápido?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
       { tipo: 'revela', texto: '¿Quién es más organizado?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
       { tipo: 'revela', texto: '¿Quién tarda más en arreglarse?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
@@ -42,9 +41,7 @@ export const CENA = {
     { id: 'pastores-3', nombre: 'Pastores: su historia de amor', tipo: 'trivial', tema: 'boca', preguntas: [
       { tipo: 'abierta', texto: '¿Dónde se conocieron?' },
       { tipo: 'revela', texto: '¿Quién dio el primer paso?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
-      { tipo: 'revela', texto: '¿Quién se enamoró primero?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
       { tipo: 'revela', texto: '¿Quién es más romántico?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
-      { tipo: 'revela', texto: '¿Quién pide perdón primero después de un desacuerdo?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
       { tipo: 'revela', texto: '¿Quién es más detallista?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
     ] },
     { id: 'pastores-4', nombre: 'Pastores: con el corazón', tipo: 'trivial', tema: 'boca', sinPuntos: true, preguntas: [
