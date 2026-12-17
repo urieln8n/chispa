@@ -17,7 +17,43 @@ export const CENA = {
       { texto: '¿De qué están rellenos los raviolis caseros del menú?', opciones: ['De carne', 'De espinacas', 'De setas', 'De calabaza'] },
       { texto: 'Y la más difícil: ¿a qué hora empezaba la cena?', opciones: ['A las 20:00', 'A las 19:30', 'A las 21:00', 'Cuando llegue el último'] }
     ] },
-    { id: 'pastores', nombre: '¿Cuánto conoces a tus pastores?', tipo: 'trivial', preguntas: [] },
+    // ----- Las rondas de los pastores Gustavo y Valeria (en azul y oro). Nadie sabe las respuestas: ellos las revelan en directo -----
+    //   revela  = «¿quién de los dos?»: cada invitado toca uno, los pastores lo dicen y el anfitrión marca la respuesta en el mando
+    //   abierta = cada invitado escribe su respuesta; el anfitrión da el punto a quien acertó
+    //   tarjeta = para escuchar a los pastores, sin respuesta ni puntos
+    { id: 'pastores-1', nombre: 'Pastores: ¿quién de los dos?', tipo: 'trivial', tema: 'boca', preguntas: [
+      { tipo: 'revela', texto: '¿Quién de los dos es más dormilón?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién habla más?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién tiene más sentido del humor?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién es más exigente?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién toma las decisiones más rápido?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién es más organizado?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién tarda más en arreglarse?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién cocina mejor?', opciones: ['Gustavo', 'Valeria'] },
+    ] },
+    { id: 'pastores-2', nombre: 'Pastores: ¿cuánto sabes de ellos?', tipo: 'trivial', tema: 'boca', preguntas: [
+      { tipo: 'abierta', texto: '¿De qué provincia o ciudad de Argentina vienen nuestros pastores?' },
+      { tipo: 'abierta', texto: '¿Cuál es la comida favorita de la pastora Valeria?' },
+      { tipo: 'abierta', texto: '¿Cuál es la comida favorita del pastor Gustavo?' },
+      { tipo: 'abierta', texto: '¿Cuál es la frase que más repite el pastor Gustavo?' },
+      { tipo: 'abierta', texto: '¿Cuál es la frase que más repite la pastora Valeria?' },
+      { tipo: 'abierta', texto: '¿Qué comida extrañan más de Argentina?' },
+    ] },
+    { id: 'pastores-3', nombre: 'Pastores: su historia de amor', tipo: 'trivial', tema: 'boca', preguntas: [
+      { tipo: 'abierta', texto: '¿Dónde se conocieron?' },
+      { tipo: 'revela', texto: '¿Quién dio el primer paso?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién se enamoró primero?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién es más romántico?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién pide perdón primero después de un desacuerdo?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién es más detallista?', opciones: ['Gustavo', 'Valeria'] },
+    ] },
+    { id: 'pastores-4', nombre: 'Pastores: con el corazón', tipo: 'trivial', tema: 'boca', sinPuntos: true, preguntas: [
+      { tipo: 'tarjeta', texto: '¿Qué es lo que más valoran de Evangelismo Cosechadores?' },
+      { tipo: 'tarjeta', texto: '¿Qué sintieron cuando comenzó a crecer Evangelismo Cosechadores?' },
+      { tipo: 'tarjeta', texto: '¿Qué sueño tienen para este equipo?' },
+      { tipo: 'tarjeta', texto: '¿Qué les gustaría que nunca perdiéramos como ministerio?' },
+      { tipo: 'tarjeta', texto: '¿Qué palabra le dedicarían hoy a sus evangelizadores?' },
+    ] },
     { id: 'equipo', nombre: 'El equipo de Evangelismo', tipo: 'trivial', preguntas: [] },
     { id: 'anio', nombre: 'Nuestro 2026 en cifras', tipo: 'trivial', preguntas: [] },
     // Se crean solas con los nombres y las respuestas de los invitados: se pueden repetir todas las veces que se quiera

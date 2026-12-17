@@ -330,7 +330,7 @@ async function panelAnfitrion() {
     <p class="sub" style="font-size:.9rem">Tú llevas la noche desde el mando y no juegas. Al abrir una ronda, tu móvil pasa a ser el panel de control.</p>
     ${abierta ? `<a class="btn" href="cena-mando?pin=${a.pin}">▶ Volver al mando de la ronda abierta</a><p class="sub" style="font-size:.9rem">«${esc(a.ronda || '')}» sigue en marcha.</p>` : ''}
     <div class="sep"><b>Abrir una ronda</b><small>Los invitados pasan solos de una ronda a otra. No abras una ronda nueva hasta que acabe la anterior.</small></div>
-    ${r.rondas.map(x => `<button class="btn ${x.veces ? 'sec' : ''} ronda" type="button" data-r="${x.id}" ${x.falta ? 'disabled' : ''}>${esc(x.nombre)}<small>${x.falta ? esc(x.falta) : x.veces ? 'Jugada ' + x.veces + (x.veces === 1 ? ' vez' : ' veces') + (x.tipo === 'trivial' ? '' : ' · salen preguntas nuevas') : x.tipo === 'trivial' ? x.n + ' preguntas' : 'Se crea sola con los invitados'}</small></button>`).join('')}
+    ${r.rondas.map(x => `<button class="btn ${x.veces ? 'sec' : ''} ronda" type="button" data-r="${x.id}" ${x.falta ? 'disabled' : ''}>${x.tema === 'boca' ? '💙💛 ' : ''}${esc(x.nombre)}<small>${x.falta ? esc(x.falta) : x.veces ? 'Jugada ' + x.veces + (x.veces === 1 ? ' vez' : ' veces') + (x.tipo === 'trivial' ? '' : ' · salen preguntas nuevas') : x.tipo === 'trivial' ? x.n + ' preguntas' : 'Se crea sola con los invitados'}</small></button>`).join('')}
     <div id="e-ronda" class="error"></div>
     <button class="btn sec" id="b-editor" type="button">✏️ Crear y editar preguntas</button>
     <div class="sep"><b>El momento especial</b><small>Las palabras para los pastores salen una a una en todos los móviles a la vez.</small></div>
@@ -395,16 +395,31 @@ function editarRonda(id, editando = -1) {
   caja.innerHTML = `<div class="tarjeta form">
     <label><b>Nombre de la ronda</b><input id="r-nombre" class="campo" maxlength="60" value="${esc(R.nombre)}" autocomplete="off"></label>
     <div class="sep"><b>${R.preguntas.length ? 'Preguntas (' + R.preguntas.length + ')' : 'Todavía no hay preguntas'}</b></div>
-    ${R.preguntas.map((p, i) => `<div class="preg ${i === editando ? 'sel' : ''}"><div><b>${i + 1}. ${esc(p.texto)}</b><small>✔ ${esc(p.opciones[0])} · ✖ ${p.opciones.slice(1).map(esc).join(', ')}</small></div>
+    ${R.preguntas.map((p, i) => `<div class="preg ${i === editando ? 'sel' : ''}"><div><b>${i + 1}. ${esc(p.texto)}</b><small>${p.tipo === 'tarjeta' ? '💛 Para escuchar, sin respuesta' : p.tipo === 'abierta' ? '✍️ Escriben la respuesta · la revelan en directo' : p.tipo === 'revela' ? '🗣 ' + p.opciones.map(esc).join(' o ') + ' · lo revelan en directo' : '✔ ' + esc(p.opciones[0]) + ' · ✖ ' + p.opciones.slice(1).map(esc).join(', ')}</small></div>
       <span><button type="button" data-ed="${i}" aria-label="Editar">✏️</button><button type="button" data-del="${i}" aria-label="Borrar">🗑</button></span></div>`).join('')}
     <div class="sep" id="form-q"><b>${q ? 'Corregir la pregunta ' + (editando + 1) : 'Añadir una pregunta'}</b></div>
+    <label><span>Tipo de pregunta</span><select id="q-tipo" class="campo">
+      <option value="">Con respuesta correcta (yo la sé)</option>
+      <option value="revela">¿Quién de los dos? (lo revelan en directo)</option>
+      <option value="abierta">Escriben la respuesta (lo revelan en directo)</option>
+      <option value="tarjeta">Para escuchar (sin respuesta ni puntos)</option></select></label>
     <textarea id="q-texto" class="campo" maxlength="200" rows="2" placeholder="La pregunta. Ej.: ¿Cuántos años llevan casados los pastores?">${q ? esc(q.texto) : ''}</textarea>
-    <input id="q-ok" class="campo ok" maxlength="60" placeholder="✔ Respuesta correcta" autocomplete="off" value="${q ? esc(q.opciones[0]) : ''}">
-    ${[1, 2, 3].map(i => `<input class="campo q-mal" maxlength="60" placeholder="✖ Respuesta falsa ${i}${i > 1 ? ' (opcional)' : ''}" autocomplete="off" value="${q && q.opciones[i] ? esc(q.opciones[i]) : ''}">`).join('')}
+    <input id="q-ok" class="campo ok" maxlength="60" autocomplete="off" value="${q && q.opciones ? esc(q.opciones[0] || '') : ''}">
+    ${[1, 2, 3].map(i => `<input class="campo q-mal" maxlength="60" autocomplete="off" value="${q && q.opciones && q.opciones[i] ? esc(q.opciones[i]) : ''}">`).join('')}
     <button class="btn" id="b-q" type="button">${q ? 'Guardar cambios' : '＋ Añadir pregunta'}</button><div id="e-q" class="error"></div>
     ${q ? '<button class="btn sec" id="b-cancel" type="button">Cancelar</button>' : ''}
     <button class="btn sec" id="b-volver" type="button">← Volver a las rondas</button>
     ${R.serie ? '' : '<button class="btn sec" id="b-borrar-r" type="button" style="color:#F7B4B6">Borrar esta ronda</button>'}</div>`;
+  // Los campos cambian según el tipo de pregunta
+  const selTipo = $('#q-tipo'); selTipo.value = (q && q.tipo) || '';
+  const campos = () => {
+    const t = selTipo.value, ok = $('#q-ok'), mal = [...caja.querySelectorAll('.q-mal')];
+    ok.classList.toggle('oculto', t === 'abierta' || t === 'tarjeta'); ok.classList.toggle('ok', t === '');
+    mal.forEach((m, i) => { m.classList.toggle('oculto', t === 'abierta' || t === 'tarjeta' || (t === 'revela' && i > 0 && !m.value)); m.placeholder = t === 'revela' ? `Opción ${i + 2}` : `✖ Respuesta falsa ${i + 1}${i ? ' (opcional)' : ''}`; });
+    ok.placeholder = t === 'revela' ? 'Opción 1' : '✔ Respuesta correcta';
+    if (t === 'revela' && !ok.value && !mal[0].value) { ok.value = 'Gustavo'; mal[0].value = 'Valeria'; }
+  };
+  selTipo.onchange = campos; campos();
   $('#r-nombre').onchange = async () => { const v = $('#r-nombre').value.trim(); if (v) { R.nombre = v; if (await guardar()) aviso('Nombre guardado ✓'); } };
   $('#b-volver').onclick = () => editor();
   if (q) { $('#b-cancel').onclick = () => editarRonda(id); $('#form-q').scrollIntoView({ block: 'start' }); }
@@ -415,10 +430,12 @@ function editarRonda(id, editando = -1) {
   });
   $('#b-q').onclick = async () => {
     const texto = $('#q-texto').value.replace(/\s+/g, ' ').trim(), buena = $('#q-ok').value.trim(), malas = [...caja.querySelectorAll('.q-mal')].map(i => i.value.trim()).filter(Boolean);
+    const t = selTipo.value;
     if (!texto) { $('#e-q').textContent = 'Escribe la pregunta'; return; }
-    if (!buena) { $('#e-q').textContent = 'Escribe la respuesta correcta'; return; }
-    if (!malas.length) { $('#e-q').textContent = 'Escribe al menos una respuesta falsa'; return; }
-    const nueva = { texto, opciones: [buena, ...malas] }, antes = R.preguntas.slice();
+    if (t === '' && !buena) { $('#e-q').textContent = 'Escribe la respuesta correcta'; return; }
+    if (t === '' && !malas.length) { $('#e-q').textContent = 'Escribe al menos una respuesta falsa'; return; }
+    if (t === 'revela' && (!buena || !malas.length)) { $('#e-q').textContent = 'Escribe las dos opciones'; return; }
+    const nueva = t === 'abierta' || t === 'tarjeta' ? { tipo: t, texto } : t === 'revela' ? { tipo: t, texto, opciones: [buena, ...malas] } : { texto, opciones: [buena, ...malas] }, antes = R.preguntas.slice();
     if (q) R.preguntas[editando] = nueva; else R.preguntas.push(nueva);
     if (!(await guardar())) { R.preguntas = antes; return; }
     aviso(q ? 'Pregunta corregida ✓' : 'Pregunta añadida ✓'); editarRonda(id);

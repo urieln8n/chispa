@@ -34,7 +34,7 @@ export class Juego extends DurableObject {
   reanudar() {
     const g = this.g; if (!g) return;
     if (g.tipo === 'fiesta') return F.reanudar(this);
-    if (!g.tipo && g.estado === 'pregunta') {
+    if (!g.tipo && g.estado === 'pregunta' && this.pregunta().tipo !== 'tarjeta') {
       const falta = g.fin - Date.now();
       if (falta <= 0) this.terminarPregunta(); else g.timer = setTimeout(() => this.terminarPregunta(), falta + 300);
     }
@@ -124,6 +124,8 @@ export class Juego extends DurableObject {
         c.rol = 'host';
         return ok({ estado: this.estadoHost() });
       case 'host:siguiente': if (esHost) this.siguiente(); return ok({ ok: true });
+      // Cena: el anfitrión marca la respuesta que acaban de revelar los pastores (o quién la acertó, si era de escribir)
+      case 'host:revelar': if (esHost) this.revelar(d); return ok({ ok: true });
       case 'host:expulsar': {
         if (!esHost) return;
         const p = g.jugadores.get(d.id); if (!p) return;
@@ -147,7 +149,7 @@ export class Juego extends DurableObject {
   pregunta() { return this.g.quiz.preguntas[this.g.indice]; }
   estadoHost() {
     const g = this.g;
-    return { pin: g.pin, titulo: g.quiz.titulo, estado: g.estado, indice: g.indice, total: g.quiz.preguntas.length, jugadores: this.publicos(), informe: g.informe,
+    return { pin: g.pin, titulo: g.quiz.titulo, tema: g.quiz.tema || '', sinPuntos: !!g.quiz.sinPuntos, estado: g.estado, indice: g.indice, total: g.quiz.preguntas.length, jugadores: this.publicos(), informe: g.informe,
       // Si se recarga la pantalla con la partida terminada, se vuelve a ver el podio
       final: g.estado === 'podio' ? { podio: this.ranking().slice(0, 3).map(p => ({ apodo: p.apodo, puntos: p.puntos })), total: g.jugadores.size, cierre: g.quiz.cierre || null } : null,
       // Para el mando del anfitrión: si recarga o se le corta la conexión a media pregunta, recupera la pantalla exacta
@@ -156,27 +158,31 @@ export class Juego extends DurableObject {
   detalleMando() {
     const g = this.g, q = g.indice >= 0 ? this.pregunta() : null, resp = g.respuestas || new Map();
     if (!q) return null;
-    const conteo = q.opciones.map(() => 0); for (const r of resp.values()) conteo[r.opcion]++;
-    return { texto: q.texto, opciones: q.opciones, voto: !!q.voto, correcta: q.correcta, ganadoras: q.ganadoras || [], fin: g.fin || 0, ahora: Date.now(),
+    const conteo = q.opciones.map(() => 0); for (const r of resp.values()) if (r.opcion >= 0) conteo[r.opcion]++;
+    const escritas = q.tipo === 'abierta' && g.estado !== 'pregunta' ? [...resp].map(([id, r]) => ({ id, apodo: (g.jugadores.get(id) || {}).apodo || '', texto: r.texto })) : [];
+    return { texto: q.texto, opciones: q.opciones, voto: !!q.voto, tipo: q.tipo || '', para: q.para || '', correcta: q.correcta, ganadoras: q.ganadoras || [], acertaron: q.acertaron || 0, escritas, sinPuntos: !!g.quiz.sinPuntos, fin: g.fin || 0, ahora: Date.now(),
       respondieron: resp.size, conteo, top: this.ranking().slice(0, 5).map(p => ({ apodo: p.apodo, puntos: p.puntos })) };
   }
 
   siguiente() {
     const g = this.g, ultima = g.indice + 1 >= g.quiz.preguntas.length;
     if (g.estado === 'sala' || g.estado === 'ranking') { if (ultima) return this.final(); g.indice++; this.empezarPregunta(); }
+    else if (g.estado === 'pregunta' && this.pregunta().tipo === 'tarjeta') { if (ultima) return this.final(); g.indice++; this.empezarPregunta(); } // una tarjeta no tiene respuesta ni clasificación
     else if (g.estado === 'pregunta') this.terminarPregunta();
-    else if (g.estado === 'resultado') ultima ? this.final() : this.mostrarRanking();
+    else if (g.estado === 'revelar') return; // se sale con host:revelar
+    else if (g.estado === 'resultado') ultima || g.quiz.sinPuntos ? (ultima ? this.final() : (g.indice++, this.empezarPregunta())) : this.mostrarRanking();
   }
 
   empezarPregunta() {
     const g = this.g, q = this.pregunta();
     g.estado = 'pregunta'; g.respuestas = new Map();
     g.inicio = Date.now() + 3000; g.fin = g.inicio + q.tiempo * 1000;
-    const datos = { indice: g.indice, total: g.quiz.preguntas.length, texto: q.texto, opciones: q.opciones, imagen: q.imagen || '', tiempo: q.tiempo, empiezaEn: 3000, voto: !!q.voto };
+    delete q.ganadoras; delete q.acertaron;
+    const datos = { indice: g.indice, total: g.quiz.preguntas.length, texto: q.texto, opciones: q.opciones, imagen: q.imagen || '', tiempo: q.tiempo, empiezaEn: 3000, voto: !!q.voto, tipo: q.tipo || '', para: q.para || '' };
     this.aHosts('host:pregunta', { ...datos, correcta: q.correcta, fin: g.fin, ahora: Date.now() });
     this.aJugadores('jugador:pregunta', datos);
     clearTimeout(g.timer);
-    g.timer = setTimeout(() => this.terminarPregunta(), g.fin - Date.now() + 300);
+    if (q.tipo !== 'tarjeta') g.timer = setTimeout(() => this.terminarPregunta(), g.fin - Date.now() + 300);
     this.guardar();
   }
 
@@ -184,8 +190,16 @@ export class Juego extends DurableObject {
     const g = this.g;
     if (!g || g.estado !== 'pregunta') return;
     clearTimeout(g.timer);
+    const q = this.pregunta();
+    if (q.tipo === 'tarjeta') return;
+    if (q.tipo === 'revela' || q.tipo === 'abierta') {
+      g.estado = 'revelar'; this.guardar();
+      this.aHosts('host:revelar', this.detalleMando());
+      for (const p of g.jugadores.values()) this.aJugador(p, 'jugador:espera', this.esperaDe(p));
+      return;
+    }
     g.estado = 'resultado';
-    const q = this.pregunta(), conteo = q.opciones.map(() => 0);
+    const conteo = q.opciones.map(() => 0);
     for (const r of g.respuestas.values()) conteo[r.opcion]++;
     // Votación (cena): no hay respuesta correcta; acierta quien vota lo mismo que la mayoría (si hay empate, valen todas las empatadas)
     const max = Math.max(...conteo);
@@ -210,11 +224,41 @@ export class Juego extends DurableObject {
     rk.forEach((p, i) => this.aJugador(p, 'jugador:resultado', { ...this.resultado(p, rk, i), reflexion: q.reflexion || null }));
   }
 
+  // Lo que ve un invitado mientras los pastores revelan la respuesta
+  esperaDe(p) {
+    const q = this.pregunta(), r = this.g.respuestas.get(p.id);
+    return { texto: q.texto, tipo: q.tipo, tuya: r ? (q.tipo === 'abierta' ? r.texto : q.opciones[r.opcion]) : '' };
+  }
+  // Cena: el anfitrión marca lo que han dicho los pastores. «revela»: las opciones correctas (ninguna, una o varias). «abierta»: quién lo acertó.
+  revelar(d) {
+    const g = this.g;
+    if (!g || g.estado !== 'revelar') return;
+    const q = this.pregunta(), abierta = q.tipo === 'abierta';
+    const buenas = abierta ? [] : [...new Set((Array.isArray(d.correctas) ? d.correctas : []).map(n => parseInt(n, 10)).filter(n => n >= 0 && n < q.opciones.length))];
+    const ganan = new Set(abierta ? (Array.isArray(d.ganadores) ? d.ganadores : []).map(String).filter(id => g.jugadores.has(id) && g.respuestas.has(id)) : []);
+    q.ganadoras = buenas; q.acertaron = ganan.size; q.dicho = String(d.dicho || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    g.estado = 'resultado';
+    const conteo = q.opciones.map(() => 0);
+    for (const p of g.jugadores.values()) {
+      const r = g.respuestas.get(p.id);
+      if (r && !abierta) conteo[r.opcion]++;
+      const acierto = !!r && (abierta ? ganan.has(p.id) : buenas.includes(r.opcion)), ganados = acierto ? 1000 : 0;
+      if (acierto) p.racha++; else p.racha = 0;
+      p.puntos += ganados;
+      p.historial[g.indice] = r ? { opcion: abierta ? -1 : r.opcion, ok: acierto, ms: r.ms } : null;
+      p.ultimo = { ganados, acierto, respondio: !!r };
+    }
+    this.guardar();
+    this.aHosts('host:resultado', { correcta: -1, ganadoras: buenas, conteo, respondieron: g.respuestas.size, jugadores: g.jugadores.size, ultima: g.indice === g.quiz.preguntas.length - 1, reflexion: null, acertaron: abierta ? ganan.size : buenas.reduce((a, i) => a + conteo[i], 0) });
+    const rk = this.ranking();
+    rk.forEach((p, i) => this.aJugador(p, 'jugador:resultado', { ...this.resultado(p, rk, i), reflexion: null }));
+  }
+
   resultado(p, rk = this.ranking(), i = rk.indexOf(p)) {
     const delante = i > 0 ? rk[i - 1] : null, u = p.ultimo || { ganados: 0, acierto: false, respondio: false };
     const q = this.pregunta() || {};
     return { acierto: u.acierto, respondio: u.respondio, ganados: u.ganados, puntos: p.puntos, puesto: i + 1, racha: p.racha,
-      correcta: q.voto ? (q.ganadoras || []).map(i => q.opciones[i]).join(' y ') : String((q.opciones || [])[q.correcta] ?? ''), voto: !!q.voto, total: rk.length, faltan: Math.max(0, this.g.quiz.preguntas.length - this.g.indice - 1),
+      correcta: q.tipo === 'abierta' ? (q.dicho || '') : (q.voto || q.tipo === 'revela') ? (q.ganadoras || []).map(i => q.opciones[i]).join(' y ') : String((q.opciones || [])[q.correcta] ?? ''), voto: !!q.voto, tipo: q.tipo || '', total: rk.length, faltan: Math.max(0, this.g.quiz.preguntas.length - this.g.indice - 1),
       primero: i > 0 ? { apodo: rk[0].apodo, diferencia: rk[0].puntos - p.puntos } : null,
       detras: rk[i + 1] ? { apodo: rk[i + 1].apodo, diferencia: p.puntos - rk[i + 1].puntos } : null,
       aPodio: i > 2 ? rk[2].puntos - p.puntos : 0,
@@ -232,7 +276,7 @@ export class Juego extends DurableObject {
     const rk = this.ranking(), podio = rk.slice(0, 3).map(p => ({ apodo: p.apodo, puntos: p.puntos }));
     const cierre = g.quiz.cierre || null;
     this.aHosts('host:podio', { podio, total: rk.length, cierre });
-    rk.forEach((p, i) => this.aJugador(p, 'jugador:final', { puesto: i + 1, puntos: p.puntos, total: rk.length, podio, cierre }));
+    rk.forEach((p, i) => this.aJugador(p, 'jugador:final', { puesto: i + 1, puntos: p.puntos, total: rk.length, podio, cierre, sinPuntos: !!g.quiz.sinPuntos }));
     if (this.env.MARCA === 'cena') this.env.ALMACEN.get(this.env.ALMACEN.idFromName('principal')).cenaSumar(g.pin, rk.map(p => ({ apodo: p.apodo, puntos: p.puntos }))).catch(e => console.error('cena', e));
     this.guardarInforme(rk);
   }
@@ -283,15 +327,16 @@ export class Juego extends DurableObject {
   // Lo que necesita el móvil de un jugador para ponerse al día (al entrar o al volver a conectarse)
   estadoJugador(p) {
     const g = this.g;
-    const r = { id: p.id, token: p.token, apodo: p.apodo, estado: g.estado, puntos: p.puntos };
+    const r = { id: p.id, token: p.token, apodo: p.apodo, estado: g.estado, puntos: p.puntos, tema: g.quiz.tema || '' };
     if (g.estado === 'pregunta') {
       const q = this.pregunta();
-      r.pregunta = { indice: g.indice, total: g.quiz.preguntas.length, texto: q.texto, opciones: q.opciones, imagen: q.imagen || '', tiempo: q.tiempo, voto: !!q.voto,
+      r.pregunta = { indice: g.indice, total: g.quiz.preguntas.length, texto: q.texto, opciones: q.opciones, imagen: q.imagen || '', tiempo: q.tiempo, voto: !!q.voto, tipo: q.tipo || '', para: q.para || '',
         empiezaEn: Math.max(0, g.inicio - Date.now()), restante: Math.max(0, g.fin - Date.now()), yaRespondio: g.respuestas.has(p.id) };
-    } else if (g.estado === 'resultado' || g.estado === 'ranking') r.resultado = this.resultado(p);
+    } else if (g.estado === 'revelar') r.espera = this.esperaDe(p);
+    else if (g.estado === 'resultado' || g.estado === 'ranking') r.resultado = this.resultado(p);
     else if (g.estado === 'podio') {
       const rk = this.ranking();
-      r.final = { puesto: rk.indexOf(p) + 1, puntos: p.puntos, total: rk.length, podio: rk.slice(0, 3).map(x => ({ apodo: x.apodo, puntos: x.puntos })), cierre: g.quiz.cierre || null };
+      r.final = { puesto: rk.indexOf(p) + 1, puntos: p.puntos, total: rk.length, podio: rk.slice(0, 3).map(x => ({ apodo: x.apodo, puntos: x.puntos })), cierre: g.quiz.cierre || null, sinPuntos: !!g.quiz.sinPuntos };
     }
     return r;
   }
@@ -303,6 +348,15 @@ export class Juego extends DurableObject {
     const ahora = Date.now();
     if (ahora < g.inicio - 200 || ahora > g.fin + 500) return { error: 'Fuera de tiempo' };
     if (g.respuestas.has(c.jid)) return { error: 'Ya has respondido' };
+    if (this.pregunta().tipo === 'tarjeta') return { error: 'Esta no se responde' };
+    if (this.pregunta().tipo === 'abierta') { // respuesta escrita
+      const texto = String(d.texto || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (!texto) return { error: 'Escribe tu respuesta' };
+      g.respuestas.set(c.jid, { opcion: -1, texto, ms: Math.max(0, Math.min(ahora - g.inicio, g.fin - g.inicio)) });
+      this.aHosts('host:respuestas', { respondieron: g.respuestas.size, jugadores: g.jugadores.size });
+      if (g.respuestas.size >= [...g.jugadores.values()].filter(p => p.conectado).length) queueMicrotask(() => this.terminarPregunta());
+      return { ok: true };
+    }
     const opcion = parseInt(d.opcion, 10);
     if (!(opcion >= 0 && opcion < this.pregunta().opciones.length)) return { error: 'Opción no válida' };
     g.respuestas.set(c.jid, { opcion, ms: Math.max(0, Math.min(ahora - g.inicio, g.fin - g.inicio)) });

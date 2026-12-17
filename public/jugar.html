@@ -141,7 +141,9 @@ function dentro(r) {
     iniciarMando();
     $('#yo').textContent = r.apodo; $('#mis-pts').textContent = r.puntos;
     ver('v-juego');
+    document.body.classList.toggle('tema-boca', r.tema === 'boca');
     if (r.pregunta) mostrarPregunta(r.pregunta);
+    else if (r.espera) mostrarEspera(r.espera);
     else if (r.resultado) mostrarResultado(r.resultado);
     else if (r.final) mostrarFinal(r.final);
     else esperar();
@@ -193,14 +195,36 @@ function esperar() {
     ${MARCA.id === 'cena' ? '' : `<p class="pie" style="opacity:1;font-weight:800;margin:.6rem 0 0">¿Quieres que juegue alguien más?</p>
     ${barraCompartir(`🎮 ¡Únete a la partida de ${MARCA.nombre}! PIN ${PIN}:`, enlace, 'Invitar')}`}</div>`);
 }
-let VOTO = false;
+let VOTO = false, TIPO = '', MIA = '';
+// Cena: la pregunta se ha cerrado y los pastores están revelando la respuesta
+function mostrarEspera(e) {
+  clearInterval(tick); TIPO = e.tipo || '';
+  area(`<div class="pop" style="display:grid;gap:.7rem;justify-items:center"><div class="grande">🥁</div><h2>${esc(e.texto)}</h2>${e.tuya ? `<div class="correcta-era"><small>Tú dijiste</small><b>${esc(e.tuya)}</b></div>` : '<p>No llegaste a responder.</p>'}<p>Los pastores revelan la respuesta…</p></div>`);
+}
 function mostrarPregunta(p) {
   clearInterval(tick); VOTO = !!p.voto; pararSondeoCena();
+  TIPO = p.tipo || '';
+  if (TIPO === 'tarjeta') { // para escuchar a los pastores: sin respuesta ni reloj
+    return area(`<div class="pop" style="display:grid;gap:.9rem;justify-items:center"><p class="burbuja">${p.indice + 1} de ${p.total}</p><div class="grande">💛</div><h2 style="font-size:clamp(1.6rem,7.2vw,2.2rem);line-height:1.2">${esc(p.texto)}</h2><p>${esc(p.para || 'Escuchemos a nuestros pastores')}</p></div>`);
+  }
   const arrancar = () => {
     if (p.yaRespondio) return enviado();
+    if (TIPO === 'abierta') {
+      $('#area').className = ''; $('#area').style.cssText = 'flex:1;display:flex;flex-direction:column;gap:.8rem';
+      $('#area').innerHTML = `<div class="preg-txt"><span class="num">Pregunta ${p.indice + 1} de ${p.total} · escribe tu respuesta</span>${esc(p.texto)}</div>
+        <div class="tbar"><i id="tb"></i></div>
+        <input id="libre" class="campo" maxlength="60" placeholder="Tu respuesta" autocomplete="off" enterkeyhint="send" style="font-size:1.25rem;text-align:center;font-weight:800">
+        <button class="btn" id="b-libre" type="button" style="font-size:1.2rem">Enviar</button><div id="e-libre" class="error"></div>`;
+      const total = (p.restante ?? p.tiempo * 1000), tb = $('#tb'); tb.style.width = (100 * total / (p.tiempo * 1000)) + '%';
+      requestAnimationFrame(() => { tb.style.transitionDuration = total + 'ms'; tb.style.width = '0%'; });
+      const mandar = () => { const v = $('#libre').value.trim(); if (!v) { $('#e-libre').textContent = 'Escribe algo'; return; } $('#b-libre').disabled = true;
+        socket.emit('jugador:responder', { texto: v }, r => { if (r.error) { aviso(r.error); if (r.error !== 'Ya has respondido' && $('#b-libre')) { $('#b-libre').disabled = false; return; } } MIA = v; enviado(); }); };
+      $('#b-libre').onclick = mandar; $('#libre').onkeydown = e => { if (e.key === 'Enter') mandar(); }; $('#libre').focus();
+      return;
+    }
     const una = p.opciones.filter(Boolean).length === 2 ? 'vf' : '';
     $('#area').className = ''; $('#area').style.cssText = 'flex:1;display:flex;flex-direction:column';
-    $('#area').innerHTML = `<div class="preg-txt"><span class="num">${p.voto ? '🗳 Votación' : 'Pregunta'} ${p.indice + 1} de ${p.total}${p.voto ? ' · puntúa quien vote como la mayoría' : ''}</span>${esc(p.texto)}</div>
+    $('#area').innerHTML = `<div class="preg-txt"><span class="num">${p.voto ? '🗳 Votación' : 'Pregunta'} ${p.indice + 1} de ${p.total}${p.voto ? ' · puntúa quien vote como la mayoría' : TIPO === 'revela' ? ' · ¿tú qué crees?' : ''}</span>${esc(p.texto)}</div>
       <div class="tbar" style="margin-top:.6rem"><i id="tb"></i></div>
       <div class="resp ${una}">${p.opciones.map((o, i) => o ? `<button class="opcion op-${i}" data-i="${i}" aria-label="${NOMBRES_FORMA[i]}">${FORMAS[i]}<small>${esc(o)}</small></button>` : '').join('')}</div>`;
     const total = (p.restante ?? p.tiempo * 1000);
@@ -209,6 +233,7 @@ function mostrarPregunta(p) {
     document.querySelectorAll('.resp .opcion').forEach(b => b.onclick = () => {
       if (navigator.vibrate) navigator.vibrate(30);
       document.querySelectorAll('.resp .opcion').forEach(x => x.disabled = true);
+      MIA = p.opciones[+b.dataset.i];
       socket.emit('jugador:responder', { opcion: +b.dataset.i }, r => { if (r.error) aviso(r.error); enviado(); });
     });
   };
@@ -219,13 +244,14 @@ function mostrarPregunta(p) {
   } else arrancar();
 }
 function enviado() {
+  if (TIPO === 'revela' || TIPO === 'abierta') return area(`<div class="pop"><div class="grande">🤫</div><h2>¡Apuntado!</h2>${MIA ? `<div class="correcta-era"><small>Tu respuesta</small><b>${esc(MIA)}</b></div>` : ''}<p>Ahora lo dirán los pastores…</p></div>`);
   area(`<div class="pop"><div class="grande">⏳</div><h2>${VOTO ? '¡Voto enviado!' : '¡Respuesta enviada!'}</h2><p>${VOTO ? '¿Pensará el grupo lo mismo que tú?' : '¿Habrás sido el más rápido?'}</p></div>`);
 }
 let PUESTO_ANT = 0;
 function mostrarResultado(r) {
   $('#mis-pts').textContent = r.puntos;
   const cls = !r.respondio ? 'res-nada' : r.acierto ? 'res-ok' : 'res-mal';
-  const tit = !r.respondio ? 'Se acabó el tiempo' : r.voto ? (r.acierto ? '¡Piensas como el grupo!' : 'El grupo votó otra cosa') : r.acierto ? (MARCA.id === 'chispa' ? '¡Chispazo!' : '¡Correcto!') : '¡Casi!';
+  const tit = !r.respondio ? (r.tipo ? 'No respondiste' : 'Se acabó el tiempo') : r.tipo === 'revela' || r.tipo === 'abierta' ? (r.acierto ? '¡Lo sabías!' : 'Esta vez no') : r.voto ? (r.acierto ? '¡Piensas como el grupo!' : 'El grupo votó otra cosa') : r.acierto ? (MARCA.id === 'chispa' ? '¡Chispazo!' : '¡Correcto!') : '¡Casi!';
   const ico = !r.respondio ? '⌛' : r.acierto ? '✔' : '✖';
   const racha = r.racha >= 2 ? `<p class="burbuja">🔥 Racha de ${r.racha}</p>` : '';
   const T = r.total || 0, pts = n => `<b>${n}</b> ${n === 1 ? 'punto' : 'puntos'}`;
@@ -240,8 +266,8 @@ function mostrarResultado(r) {
   else { lema = r.aPodio <= 1000 ? '🔥 ¡El podio está cerca!' : '¡Sigue, que se puede!'; extra = `A ${pts(r.aPodio)} del podio${r.delante ? ` y a ${pts(r.delante.diferencia)} de <b>${esc(r.delante.apodo)}</b>` : ''}.`; }
   const recta = r.faltan === 1 ? '<p class="burbuja recta">⚡ ¡Última pregunta! Todo puede cambiar</p>' : r.faltan === 0 ? '<p class="burbuja recta">🥁 Ahora… ¡el podio!</p>' : r.faltan <= 3 ? `<p class="burbuja recta">Quedan ${r.faltan} preguntas</p>` : '';
   area(`<div class="pop" style="display:flex;flex-direction:column;align-items:center;gap:.6rem"><div class="grande">${ico}</div><h2>${tit}</h2>
-    ${r.voto && r.correcta ? `<div class="correcta-era"><small>Lo más votado</small><b>🏅 ${esc(r.correcta)}</b></div>` : ''}
-    ${r.acierto ? `<p class="burbuja">+${r.ganados}</p>` : r.correcta && !r.voto ? `<div class="correcta-era"><small>La respuesta correcta era</small><b>✔ ${esc(r.correcta)}</b></div>` : ''}${racha}
+    ${(r.voto || r.tipo) && r.correcta ? `<div class="correcta-era"><small>${r.voto ? 'Lo más votado' : 'La respuesta'}</small><b>${r.voto ? '🏅' : '✔'} ${esc(r.correcta)}</b></div>` : ''}
+    ${r.acierto ? `<p class="burbuja">+${r.ganados}</p>` : r.correcta && !r.voto && !r.tipo ? `<div class="correcta-era"><small>La respuesta correcta era</small><b>✔ ${esc(r.correcta)}</b></div>` : ''}${racha}
     <div class="voy"><div class="voy-n">${r.puesto}.º<small>${T > 1 ? 'de ' + T : ''}</small></div><div class="voy-t"><b>${lema}</b>${mov}${extra ? `<span>${extra}</span>` : ''}</div></div>${recta}
     ${r.reflexion ? `<div class="reflexion" style="max-width:360px;margin-top:.4rem">${r.reflexion.cita ? `<div class="cita">${citaRV(r.reflexion.cita)}</div>` : ''}<p style="font-size:1rem">${esc(r.reflexion.texto)}</p></div>` : ''}</div>`, cls);
   document.body.style.background = ''; if (navigator.vibrate) navigator.vibrate(r.acierto ? [40, 40, 40] : 200);
@@ -259,6 +285,10 @@ function confeti() {
 let FINAL_VISTO = false;
 function mostrarFinal(f) {
   $('#mis-pts').textContent = f.puntos;
+  if (f.sinPuntos) { // ronda para escuchar: no hay podio
+    area(`<div class="pop" style="display:grid;gap:.8rem;justify-items:center"><div class="grande">💛</div><h2>Gracias, pastores</h2><p>Qué regalo escucharles.</p><div id="cena-general" style="width:100%"></div><p class="pie" style="opacity:1;margin:0">No cierres esta página: lo que venga después aparece aquí solo.</p></div>`);
+    setTimeout(pintarGeneral, 500); sondeoCena(); return;
+  }
   const med = ['🥇', '🥈', '🥉'][f.puesto - 1] || '⭐';
   const tit = f.puesto === 1 ? '¡Has ganado!' : f.puesto === 2 ? '¡Segundo puesto!' : f.puesto === 3 ? '¡Tercer puesto!' : `Has quedado ${f.puesto}.º de ${f.total}`;
   const [a, b, c] = f.podio || [];
@@ -319,6 +349,7 @@ function formulario(tipo) {
 function escuchar() {
 socket.on('jugador:pregunta', mostrarPregunta);
 socket.on('jugador:resultado', mostrarResultado);
+socket.on('jugador:espera', mostrarEspera);
 socket.on('jugador:final', mostrarFinal);
 socket.on('jugador:expulsado', () => { olvidar(); yo = null; socket.close(); ver('v-juego'); area('<h2>El presentador te ha sacado de la partida</h2>'); });
 socket.on('jugador:cerrada', () => { socket.close(); area(`<h2>La partida ha terminado</h2><div class="fin-btns" style="max-width:360px">${MARCA.id === 'cena' ? '' : `<a class="btn" href="${crear()}">🔁 Crear otra partida</a>`}<a class="btn sec" href="./">← Volver a ${esc(MARCA.nombre)}</a></div>`); });
