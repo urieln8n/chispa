@@ -21,30 +21,33 @@ export const CENA = {
     //   revela  = «¿quién de los dos?»: cada invitado toca uno, los pastores lo dicen y el anfitrión marca la respuesta en el mando
     //   abierta = cada invitado escribe su respuesta; el anfitrión da el punto a quien acertó
     //   tarjeta = para escuchar a los pastores, sin respuesta ni puntos
-    { id: 'pastores-1', nombre: 'Pastores: ¿quién de los dos?', tipo: 'trivial', tema: 'boca', preguntas: [
-      { tipo: 'revela', texto: '¿Quién de los dos es más dormilón?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
-      { tipo: 'revela', texto: '¿Quién habla más?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
-      { tipo: 'revela', texto: '¿Quién tiene más sentido del humor?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
-      { tipo: 'revela', texto: '¿Quién toma las decisiones más rápido?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
-      { tipo: 'revela', texto: '¿Quién es más organizado?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
-      { tipo: 'revela', texto: '¿Quién tarda más en arreglarse?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
-      { tipo: 'revela', texto: '¿Quién cocina mejor?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
-    ] },
-    { id: 'pastores-2', nombre: 'Pastores: ¿cuánto sabes de ellos?', tipo: 'trivial', tema: 'boca', preguntas: [
+    { id: 'pastores-a', nombre: 'Pastores: ¿cuánto sabemos de ellos?', tipo: 'trivial', tema: 'boca', preguntas: [
       { tipo: 'abierta', texto: '¿De qué provincia o ciudad de Argentina vienen nuestros pastores?' },
       { tipo: 'abierta', texto: '¿Cuál es la comida favorita de la pastora Valeria?' },
       { tipo: 'abierta', texto: '¿Cuál es la comida favorita del pastor Gustavo?' },
-      { tipo: 'abierta', texto: '¿Cuál es la frase que más repite el pastor Gustavo?' },
-      { tipo: 'abierta', texto: '¿Cuál es la frase que más repite la pastora Valeria?' },
-      { tipo: 'abierta', texto: '¿Qué comida extrañan más de Argentina?' },
+      { tipo: 'revela', texto: '¿Quién de los dos es más dormilón?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién habla más?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
     ] },
-    { id: 'pastores-3', nombre: 'Pastores: su historia de amor', tipo: 'trivial', tema: 'boca', preguntas: [
-      { tipo: 'abierta', texto: '¿Dónde se conocieron?' },
-      { tipo: 'revela', texto: '¿Quién dio el primer paso?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+    { id: 'pastores-b', nombre: 'Pastores: ¡adivina quién!', tipo: 'trivial', tema: 'boca', preguntas: [
       { tipo: 'revela', texto: '¿Quién es más romántico?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién es más bromista?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién cocina mejor?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién es más impaciente?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién tarda más en arreglarse?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
       { tipo: 'revela', texto: '¿Quién es más detallista?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
     ] },
-    { id: 'pastores-4', nombre: 'Pastores: con el corazón', tipo: 'trivial', tema: 'boca', sinPuntos: true, preguntas: [
+    { id: 'pastores-c', nombre: 'Pastores: sobre su carácter', tipo: 'trivial', tema: 'boca', preguntas: [
+      { tipo: 'revela', texto: '¿Quién tiene más paciencia?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién tiene el carácter más fuerte?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién se enfada más rápido?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién es más sensible?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién perdona más rápido?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién es más perfeccionista?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién suele tener la última palabra?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+    ] },
+    { id: 'pastores-d', nombre: 'Pastores: con el corazón', tipo: 'trivial', tema: 'boca', preguntas: [
+      { tipo: 'tarjeta', texto: '¿Qué es lo que más les apasiona de servir a Dios?' },
+      { tipo: 'tarjeta', texto: '¿Qué es lo que más desean ver en las personas que pastorean?' },
       { tipo: 'tarjeta', texto: '¿Qué es lo que más valoran de Evangelismo Cosechadores?' },
       { tipo: 'tarjeta', texto: '¿Qué sintieron cuando comenzó a crecer Evangelismo Cosechadores?' },
       { tipo: 'tarjeta', texto: '¿Qué sueño tienen para este equipo?' },

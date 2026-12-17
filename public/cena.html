@@ -329,7 +329,7 @@ async function panelAnfitrion() {
   if (r.error) { try { localStorage.removeItem('cena-clave'); } catch {} return formAnfitrion(); }
   const a = actual || {}, abierta = a.pin && a.estado !== 'podio';
   // El guion de la noche: quien lleve el juego solo tiene que pulsar el botón grande del paso que toca
-  const GUION = ['calentamiento', 'conocernos', 'pastores-1', 'pastores-2', 'pastores-3', 'probable', 'pastores-4'];
+  const GUION = ['calentamiento', 'pastores-a', 'pastores-b', 'pastores-c', 'pastores-d']; // «¿Quién dijo…?» y la votación quedan como juegos extra
   const porId = Object.fromEntries(r.rondas.map(x => [x.id, x]));
   const pasos = GUION.map(id => porId[id]).filter(Boolean);
   const total = pasos.length + 1, idx = pasos.findIndex(x => !x.veces && !x.falta);
@@ -350,8 +350,8 @@ async function panelAnfitrion() {
     <div class="guion">${pasos.map((x, k) => `<div class="${x.veces ? 'hecho' : x === sig ? 'ahora' : ''}"><i>${marca(x)}</i><span>${k + 1}. ${x.tema === 'boca' ? '💙💛 ' : ''}${esc(x.nombre)}</span></div>`).join('')}
       <div class="${r.momento ? 'ahora' : ''}"><i>${r.momento ? '▶' : '○'}</i><span>${total}. 💛 Momento final</span></div></div>
     <details><summary>Ver quién se ha apuntado</summary><div class="chips" style="margin-top:.6rem">${(r.lista || []).map(n => `<span>${esc(n)}</span>`).join('') || '<span>Aún nadie</span>'}</div></details>
-    <details><summary>Repetir una ronda o cambiar el orden</summary><div class="form" style="margin-top:.7rem">
-      <p class="sub" style="font-size:.85rem">Solo si hace falta. No abras una ronda mientras otra está en marcha.</p>
+    <details><summary>Juegos extra, repetir una ronda o cambiar el orden</summary><div class="form" style="margin-top:.7rem">
+      <p class="sub" style="font-size:.85rem">«¿Quién dijo…?» y «¿Quién es más probable que…?» son juegos extra del equipo, por si queréis seguir. No abras una ronda mientras otra está en marcha.</p>
       ${r.rondas.map(x => `<button class="btn sec ronda" type="button" data-r="${x.id}" ${x.falta || abierta ? 'disabled' : ''}>${x.tema === 'boca' ? '💙💛 ' : ''}${esc(x.nombre)}<small>${x.falta ? esc(x.falta) : x.veces ? 'Jugada ' + x.veces + (x.veces === 1 ? ' vez' : ' veces') + (x.tipo === 'trivial' ? '' : ' · salen preguntas nuevas') : detalle(x)}</small></button>`).join('')}
       ${sig || r.momento ? '' : ''}${!r.momento && sig ? `<button class="btn sec ronda" id="b-gracias" type="button" ${r.palabras ? '' : 'disabled'}>💛 Momento final<small>Palabras para los pastores y Torre de Gracia</small></button>` : ''}
     </div></details>

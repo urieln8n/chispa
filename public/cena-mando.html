@@ -120,9 +120,9 @@ function pintar(soloMarcas) {
   } else if (E.estado === 'revelar' && q && q.tipo === 'revela') {
     const c = E.conteo || q.opciones.map(() => 0), max = Math.max(1, ...c);
     h = `<p class="paso">Que lo revelen · ${E.indice + 1} de ${E.total}</p><h1>${esc(q.texto)}</h1>
-      <p class="guia">Pregúntaselo ahora a los pastores y toca lo que respondan.</p>
+      <p class="guia">Pide a los pastores que se señalen los dos a la vez y toca a quien señalen.</p>
       <div class="ops">${q.opciones.map((o, i) => `<div class="op toca ${SEL.has(i) ? 'sel' : ''}" data-o="${i}"><i style="width:${(c[i] || 0) / max * 100}%"></i><span>${SEL.has(i) ? '✔ ' : ''}${esc(o)}</span><b>${c[i] || 0} ${c[i] === 1 ? 'voto' : 'votos'}</b></div>`).join('')}</div>
-      <p class="nota">Si no se ponen de acuerdo, puedes marcar los dos (aciertan todos) o ninguno (no acierta nadie).</p>`;
+      <p class="nota">Si cada uno señala a uno distinto, marca los dos (aciertan todos) o ninguno (no acierta nadie).</p>`;
     b = SEL.size ? `Confirmar: ${[...SEL].sort().map(i => q.opciones[i]).join(' y ')}` : 'Confirmar sin respuesta (nadie acierta)'; s = 'Los invitados están esperando';
   } else if (E.estado === 'revelar' && q) {
     const L = q.escritas || [];
