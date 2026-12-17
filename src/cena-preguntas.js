@@ -17,19 +17,19 @@ export const CENA = {
       { texto: '¿De qué están rellenos los raviolis caseros del menú?', opciones: ['De carne', 'De espinacas', 'De setas', 'De calabaza'] },
       { texto: 'Y la más difícil: ¿a qué hora empezaba la cena?', opciones: ['A las 20:00', 'A las 19:30', 'A las 21:00', 'Cuando llegue el último'] }
     ] },
-    // ----- Las rondas de los pastores Gustavo y Valeria (en azul y oro). Nadie sabe las respuestas: ellos las revelan en directo -----
+    // ----- Las rondas del pastor Gustavo y la pastora Valeria (en azul y oro). Nadie sabe las respuestas: ellos las revelan en directo -----
     //   revela  = «¿quién de los dos?»: cada invitado toca uno, los pastores lo dicen y el anfitrión marca la respuesta en el mando
     //   abierta = cada invitado escribe su respuesta; el anfitrión da el punto a quien acertó
     //   tarjeta = para escuchar a los pastores, sin respuesta ni puntos
     { id: 'pastores-1', nombre: 'Pastores: ¿quién de los dos?', tipo: 'trivial', tema: 'boca', preguntas: [
-      { tipo: 'revela', texto: '¿Quién de los dos es más dormilón?', opciones: ['Gustavo', 'Valeria'] },
-      { tipo: 'revela', texto: '¿Quién habla más?', opciones: ['Gustavo', 'Valeria'] },
-      { tipo: 'revela', texto: '¿Quién tiene más sentido del humor?', opciones: ['Gustavo', 'Valeria'] },
-      { tipo: 'revela', texto: '¿Quién es más exigente?', opciones: ['Gustavo', 'Valeria'] },
-      { tipo: 'revela', texto: '¿Quién toma las decisiones más rápido?', opciones: ['Gustavo', 'Valeria'] },
-      { tipo: 'revela', texto: '¿Quién es más organizado?', opciones: ['Gustavo', 'Valeria'] },
-      { tipo: 'revela', texto: '¿Quién tarda más en arreglarse?', opciones: ['Gustavo', 'Valeria'] },
-      { tipo: 'revela', texto: '¿Quién cocina mejor?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién de los dos es más dormilón?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién habla más?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién tiene más sentido del humor?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién es más exigente?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién toma las decisiones más rápido?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién es más organizado?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién tarda más en arreglarse?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién cocina mejor?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
     ] },
     { id: 'pastores-2', nombre: 'Pastores: ¿cuánto sabes de ellos?', tipo: 'trivial', tema: 'boca', preguntas: [
       { tipo: 'abierta', texto: '¿De qué provincia o ciudad de Argentina vienen nuestros pastores?' },
@@ -41,11 +41,11 @@ export const CENA = {
     ] },
     { id: 'pastores-3', nombre: 'Pastores: su historia de amor', tipo: 'trivial', tema: 'boca', preguntas: [
       { tipo: 'abierta', texto: '¿Dónde se conocieron?' },
-      { tipo: 'revela', texto: '¿Quién dio el primer paso?', opciones: ['Gustavo', 'Valeria'] },
-      { tipo: 'revela', texto: '¿Quién se enamoró primero?', opciones: ['Gustavo', 'Valeria'] },
-      { tipo: 'revela', texto: '¿Quién es más romántico?', opciones: ['Gustavo', 'Valeria'] },
-      { tipo: 'revela', texto: '¿Quién pide perdón primero después de un desacuerdo?', opciones: ['Gustavo', 'Valeria'] },
-      { tipo: 'revela', texto: '¿Quién es más detallista?', opciones: ['Gustavo', 'Valeria'] },
+      { tipo: 'revela', texto: '¿Quién dio el primer paso?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién se enamoró primero?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién es más romántico?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién pide perdón primero después de un desacuerdo?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
+      { tipo: 'revela', texto: '¿Quién es más detallista?', opciones: ['Pastor Gustavo', 'Pastora Valeria'] },
     ] },
     { id: 'pastores-4', nombre: 'Pastores: con el corazón', tipo: 'trivial', tema: 'boca', sinPuntos: true, preguntas: [
       { tipo: 'tarjeta', texto: '¿Qué es lo que más valoran de Evangelismo Cosechadores?' },

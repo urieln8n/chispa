@@ -110,7 +110,7 @@
   <div class="marco"><img src="cena-arte/pastores.jpg" alt="Nuestros pastores"></div>
   <p class="kicker">Con todo nuestro cariño</p>
   <h2>Para nuestros <em>pastores</em></h2>
-  <p class="kicker" style="font-size:1.25rem;animation-delay:1.8s">Gustavo y Valeria</p>
+  <p class="kicker" style="font-size:1.25rem;animation-delay:1.8s">Pastor Gustavo y pastora Valeria</p>
   <p class="dedica">Gracias por un año de entrega, de oración y de ejemplo. Esta noche queremos celebrar con ustedes todo lo que Dios ha hecho, porque son una bendición para nosotros.</p>
   <p class="firma-eq">— El equipo de Evangelismo</p>
   <button class="btn" id="b-intro" type="button">Continuar ✨</button>
@@ -248,7 +248,7 @@ function formPerfil() {
     ${CONOCER.map(([id, et, ej]) => `<label><span>${et}</span><input class="campo" data-c="${id}" maxlength="50" placeholder="${ej}" autocomplete="off" value="${esc(p.r[id] || '')}"></label>`).join('')}
     <div class="sep"><b>Nuestra meta: Torre de Gracia</b><small>El castillo ya es nuestro y falta levantarlo. ¿Qué sueñas ver allí? Al final de la noche los leeremos todos.</small></div>
     <input id="f-sueno" class="campo" maxlength="120" placeholder="Mi sueño para Torre de Gracia es…" autocomplete="off" value="${esc(p.sueno || '')}">
-    ${EQUIPO ? `<div class="sep"><b>Unas palabras para los pastores Gustavo y Valeria</b><small>Un «gracias» con tu nombre. Al final de la noche las leeremos todos juntos. Es una sorpresa: ¡no se lo digas!</small></div>
+    ${EQUIPO ? `<div class="sep"><b>Unas palabras para el pastor Gustavo y la pastora Valeria</b><small>Un «gracias» con tu nombre. Al final de la noche las leeremos todos juntos. Es una sorpresa: ¡no se lo digas!</small></div>
     <textarea id="f-gracias" class="campo" maxlength="240" rows="3" placeholder="Gracias por…">${esc(p.gracias || '')}</textarea>` : ''}
     <button class="btn" id="b-guardar" type="button">${perfil ? 'Guardar' : '¡Listo!'}</button><div id="e-perfil" class="error"></div></div>`;
   $('#b-guardar').onclick = async () => {
@@ -277,11 +277,11 @@ async function verGracias(mom) {
   const paso = () => {
     if (vista !== 'gracias') { clearInterval(grTimer); GR = null; return; }
     const i = Math.floor((Date.now() - mom.t0) / PASO) - 1; // el primer paso es el título
-    if (i < 0) caja.innerHTML = `<div class="gr pop"><div class="grande">💛</div><h2>Queridos pastores Gustavo y Valeria…</h2><p class="sub">Esto es para ustedes.</p></div>`;
+    if (i < 0) caja.innerHTML = `<div class="gr pop"><div class="grande">💛</div><h2>Querido pastor Gustavo, querida pastora Valeria…</h2><p class="sub">Esto es para ustedes.</p></div>`;
     else if (i < GR.length) { if (caja.dataset.i !== String(i)) { caja.dataset.i = i; caja.innerHTML = `<div class="gr pop"><p class="cita">«${esc(GR[i].texto)}»</p><p class="firma">— ${esc(GR[i].nombre)}</p><small class="sub">${i + 1} de ${GR.length}</small></div>`; } }
     else {
       clearInterval(grTimer);
-      caja.innerHTML = `<div class="gr"><div class="grande">💛</div><h2>Gracias, Gustavo y Valeria</h2><p class="sub">Son una bendición para nosotros.</p></div>
+      caja.innerHTML = `<div class="gr"><div class="grande">💛</div><h2>Gracias, pastor Gustavo y pastora Valeria</h2><p class="sub">Son una bendición para nosotros.</p></div>
         ${GR.map(g => `<div class="tarjeta nota"><p>«${esc(g.texto)}»</p><b>— ${esc(g.nombre)}</b></div>`).join('')}
         <div class="gr" style="padding-bottom:0"><small class="sub" style="color:var(--ambar);font-weight:800;letter-spacing:.08em;text-transform:uppercase">Y lo mejor está por venir</small><h2>Torre de Gracia</h2></div>
         <img class="sueno" src="cena-arte/torre-final.jpg" alt="Torre de Gracia, el día de la inauguración" loading="lazy">
@@ -417,7 +417,7 @@ function editarRonda(id, editando = -1) {
     ok.classList.toggle('oculto', t === 'abierta' || t === 'tarjeta'); ok.classList.toggle('ok', t === '');
     mal.forEach((m, i) => { m.classList.toggle('oculto', t === 'abierta' || t === 'tarjeta' || (t === 'revela' && i > 0 && !m.value)); m.placeholder = t === 'revela' ? `Opción ${i + 2}` : `✖ Respuesta falsa ${i + 1}${i ? ' (opcional)' : ''}`; });
     ok.placeholder = t === 'revela' ? 'Opción 1' : '✔ Respuesta correcta';
-    if (t === 'revela' && !ok.value && !mal[0].value) { ok.value = 'Gustavo'; mal[0].value = 'Valeria'; }
+    if (t === 'revela' && !ok.value && !mal[0].value) { ok.value = 'Pastor Gustavo'; mal[0].value = 'Pastora Valeria'; }
   };
   selTipo.onchange = campos; campos();
   $('#r-nombre').onchange = async () => { const v = $('#r-nombre').value.trim(); if (v) { R.nombre = v; if (await guardar()) aviso('Nombre guardado ✓'); } };
