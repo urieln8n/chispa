@@ -74,7 +74,10 @@ export class Almacen extends DurableObject {
   // ===== Cena de Navidad: todo el estado de la noche en una sola clave =====
   async cenaLeer() {
     const e = (await this.ctx.storage.get('cena')) || {};
-    return { pin: '', t: 0, ronda: '', nombre: '', momento: null, jugadas: [], sumadas: [], usadas: [], general: {}, perfiles: {}, rondas: {}, ...e };
+    const r = { pin: '', t: 0, ronda: '', nombre: '', momento: null, jugadas: [], sumadas: [], usadas: [], general: {}, perfiles: {}, rondas: {}, ...e };
+    // El momento final se apaga solo a las 3 horas: si se quedó abierto tras un ensayo, no bloquea que la gente se apunte
+    if (r.momento && Date.now() - (r.momento.t0 || 0) > 3 * 3600e3) r.momento = null;
+    return r;
   }
   async cenaAbrir({ pin, ronda, nombre, usar, claveHost }) {
     const e = await this.cenaLeer();
