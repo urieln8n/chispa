@@ -224,7 +224,7 @@ function pintar() {
   if (a.momento) return verGracias(a.momento);
   if (!perfil) return formPerfil();
   vista = 'invitado';
-  const hola = `<p class="sub" style="font-size:.95rem">Hola, <b style="color:var(--ambar)">${esc(perfil.nombre)}</b> · <a href="#" id="b-editar" style="color:var(--suave)">cambiar mis respuestas</a></p>`;
+  const hola = `<p class="sub" style="font-size:.95rem">Hola, <b style="color:var(--ambar)">${esc(perfil.nombre)}</b> · <a href="#" id="b-editar" style="color:var(--suave)">cambiar mi nombre</a></p>`;
   if (a.pin && a.estado !== 'podio') {
     caja.innerHTML = `<a class="btn pop" href="jugar?pin=${a.pin}">🎁 Entrar a jugar</a>
       <p class="sub" style="font-size:.95rem">${a.ronda ? '<b>' + esc(a.ronda) + '</b> · ' : ''}${a.estado === 'sala' ? 'entra y espera a que empiece.' : '¡ya ha empezado! Entra, que aún llegas.'}</p>${hola}`;
@@ -248,17 +248,11 @@ function formPerfil() {
   vista = 'perfil';
   const p = perfil || { nombre: '', r: {}, gracias: '', sueno: '' };
   caja.innerHTML = `<div class="tarjeta form">
-    <label><b>¿Cómo te llamas?</b><input id="f-nombre" class="campo" maxlength="20" placeholder="Tu nombre" autocomplete="off" value="${esc(p.nombre)}"></label>
-    <div class="sep"><b>Para conocernos</b><small>Luego jugaremos a adivinar de quién es cada respuesta. ¡Que no sea muy obvia!</small></div>
-    ${CONOCER.map(([id, et, ej]) => `<label><span>${et}</span><input class="campo" data-c="${id}" maxlength="50" placeholder="${ej}" autocomplete="off" value="${esc(p.r[id] || '')}"></label>`).join('')}
-    <div class="sep"><b>Nuestra meta: Torre de Gracia</b><small>El castillo ya es nuestro y falta levantarlo. ¿Qué sueñas ver allí? Al final de la noche los leeremos todos.</small></div>
-    <input id="f-sueno" class="campo" maxlength="120" placeholder="Mi sueño para Torre de Gracia es…" autocomplete="off" value="${esc(p.sueno || '')}">
-    ${EQUIPO ? `<div class="sep"><b>Unas palabras para el pastor Gustavo y la pastora Valeria</b><small>Un «gracias» con tu nombre. Al final de la noche las leeremos todos juntos. Es una sorpresa: ¡no se lo digas!</small></div>
-    <textarea id="f-gracias" class="campo" maxlength="240" rows="3" placeholder="Gracias por…">${esc(p.gracias || '')}</textarea>` : ''}
+    <label><b>¿Cómo te llamas?</b><small style="color:var(--suave)">Así saldrás en la clasificación.</small><input id="f-nombre" class="campo" maxlength="20" placeholder="Tu nombre" autocomplete="off" value="${esc(p.nombre)}"></label>
     <button class="btn" id="b-guardar" type="button">${perfil ? 'Guardar' : '¡Listo!'}</button><div id="e-perfil" class="error"></div></div>`;
+  $('#f-nombre').onkeydown = e => { if (e.key === 'Enter') $('#b-guardar').click(); };
   $('#b-guardar').onclick = async () => {
-    const d = { id: (perfil && perfil.id) || nuevoId(), nombre: $('#f-nombre').value.replace(/\s+/g, ' ').trim(), r: {}, sueno: $('#f-sueno').value.trim(), gracias: $('#f-gracias') ? $('#f-gracias').value.trim() : ((perfil && perfil.gracias) || '') };
-    caja.querySelectorAll('[data-c]').forEach(i => { if (i.value.trim()) d.r[i.dataset.c] = i.value.trim(); });
+    const d = { id: (perfil && perfil.id) || nuevoId(), nombre: $('#f-nombre').value.replace(/\s+/g, ' ').trim(), r: {}, sueno: '', gracias: '' };
     if (!d.nombre) { $('#e-perfil').textContent = 'Escribe tu nombre'; $('#f-nombre').focus(); return; }
     $('#b-guardar').disabled = true;
     const r = await pide('perfil', d);
@@ -277,12 +271,12 @@ async function verGracias(mom) {
   caja.innerHTML = `<div class="tarjeta espera"><div class="puntos"><i></i><i></i><i></i></div></div>`;
   const r = await pide('gracias');
   if (vista !== 'gracias') return; // mientras cargaba, el anfitrión abrió su panel
-  GR = (r.lista || []); clearInterval(grTimer);
-  const SU = r.suenos || [];
+  GR = []; clearInterval(grTimer); // ya no se recogen palabras ni sueños: el cierre es el agradecimiento y Torre de Gracia
+  const SU = [];
   const paso = () => {
     if (vista !== 'gracias') { clearInterval(grTimer); GR = null; return; }
     const i = Math.floor((Date.now() - mom.t0) / PASO) - 1; // el primer paso es el título
-    if (i < 0) caja.innerHTML = `<div class="gr pop"><div class="grande">💛</div><h2>Querido pastor Gustavo, querida pastora Valeria…</h2><p class="sub">Esto es para ustedes.</p></div>`;
+    if (i < 0) caja.innerHTML = `<div class="gr pop"><div class="grande">💛</div><h2>Querido pastor Gustavo, querida pastora Valeria…</h2><p class="sub">Gracias por esta noche y por todo este año.</p></div>`;
     else if (i < GR.length) { if (caja.dataset.i !== String(i)) { caja.dataset.i = i; caja.innerHTML = `<div class="gr pop"><p class="cita">«${esc(GR[i].texto)}»</p><p class="firma">— ${esc(GR[i].nombre)}</p><small class="sub">${i + 1} de ${GR.length}</small></div>`; } }
     else {
       clearInterval(grTimer);
@@ -329,7 +323,7 @@ async function panelAnfitrion() {
   if (r.error) { try { localStorage.removeItem('cena-clave'); } catch {} return formAnfitrion(); }
   const a = actual || {}, abierta = a.pin && a.estado !== 'podio';
   // El guion de la noche: quien lleve el juego solo tiene que pulsar el botón grande del paso que toca
-  const GUION = ['calentamiento', 'pastores-a', 'pastores-b', 'pastores-c', 'pastores-d']; // «¿Quién dijo…?» y la votación quedan como juegos extra
+  const GUION = ['calentamiento', 'pastores-r1', 'pastores-r2', 'pastores-r3']; // la votación «¿Quién es más probable que…?» queda como juego extra
   const porId = Object.fromEntries(r.rondas.map(x => [x.id, x]));
   const pasos = GUION.map(id => porId[id]).filter(Boolean);
   const total = pasos.length + 1, idx = pasos.findIndex(x => !x.veces && !x.falta);
@@ -338,31 +332,28 @@ async function panelAnfitrion() {
   const marca = x => x.veces ? '✔' : x === sig ? '▶' : x.falta ? '⚠' : '○';
   let principal;
   if (abierta) principal = `<a class="btn paso-btn" href="cena-mando?pin=${a.pin}">▶ Volver al mando<small>«${esc(a.ronda || '')}» está en marcha</small></a>`;
-  else if (r.momento) principal = `<p class="guia-p">💛 El momento final está en marcha en todos los móviles. Las palabras salen solas, una cada 7 segundos. No toques nada hasta que terminen.</p><button class="btn sec" id="b-gracias" type="button">Cerrar el momento final</button>`;
+  else if (r.momento) principal = `<p class="guia-p">💛 El cierre está en todos los móviles: el agradecimiento a los pastores y Torre de Gracia.</p><button class="btn sec" id="b-gracias" type="button">Cerrar el cierre y volver</button>`;
   else if (sig) principal = `<button class="btn paso-btn" type="button" data-paso="${sig.id}">▶ Paso ${idx + 1} de ${total}<small>${esc(sig.nombre)} · ${detalle(sig)}</small></button>`;
-  else principal = `<button class="btn paso-btn" id="b-gracias" type="button" ${r.palabras ? '' : 'disabled'}>💛 Paso ${total} de ${total}<small>Momento final: palabras para los pastores y Torre de Gracia${r.palabras ? '' : ' · nadie ha escrito todavía'}</small></button>`;
+  else principal = `<button class="btn paso-btn" id="b-gracias" type="button">💛 Paso ${total} de ${total}<small>Cierre: gracias a los pastores y Torre de Gracia</small></button>`;
   caja.innerHTML = `<div class="tarjeta form">
     <h2 style="font-size:1.3rem">Guion de la noche</h2>
-    <p class="sub" style="font-size:.95rem">👥 <b>${r.invitados}</b> apuntados · 💛 <b>${r.palabras}</b> han escrito a los pastores · 🏰 <b>${r.suenos}</b> sueños</p>
+    <p class="sub" style="font-size:.95rem">👥 <b>${r.invitados}</b> ${r.invitados === 1 ? 'persona apuntada' : 'personas apuntadas'}</p>
     ${principal}
     <div id="e-ronda" class="error"></div>
     ${bloqueadas.length && !abierta ? `<p class="sub" style="font-size:.85rem;color:#F7B4B6">Se salta por ahora: ${bloqueadas.map(x => '«' + esc(x.nombre) + '» (' + esc(x.falta) + ')').join('; ')}.</p>` : ''}
     <div class="guion">${pasos.map((x, k) => `<div class="${x.veces ? 'hecho' : x === sig ? 'ahora' : ''}"><i>${marca(x)}</i><span>${k + 1}. ${x.tema === 'boca' ? '💙💛 ' : ''}${esc(x.nombre)}</span></div>`).join('')}
-      <div class="${r.momento ? 'ahora' : ''}"><i>${r.momento ? '▶' : '○'}</i><span>${total}. 💛 Momento final</span></div></div>
+      <div class="${r.momento ? 'ahora' : ''}"><i>${r.momento ? '▶' : '○'}</i><span>${total}. 💛 Cierre: Torre de Gracia</span></div></div>
     <details><summary>Ver quién se ha apuntado</summary><div class="chips" style="margin-top:.6rem">${(r.lista || []).map(n => `<span>${esc(n)}</span>`).join('') || '<span>Aún nadie</span>'}</div></details>
     <details><summary>Juegos extra, repetir una ronda o cambiar el orden</summary><div class="form" style="margin-top:.7rem">
-      <p class="sub" style="font-size:.85rem">«¿Quién dijo…?» y «¿Quién es más probable que…?» son juegos extra del equipo, por si queréis seguir. No abras una ronda mientras otra está en marcha.</p>
+      <p class="sub" style="font-size:.85rem">«¿Quién es más probable que…?» es un juego extra del equipo, por si queréis seguir. No abras una ronda mientras otra está en marcha.</p>
       ${r.rondas.map(x => `<button class="btn sec ronda" type="button" data-r="${x.id}" ${x.falta || abierta ? 'disabled' : ''}>${x.tema === 'boca' ? '💙💛 ' : ''}${esc(x.nombre)}<small>${x.falta ? esc(x.falta) : x.veces ? 'Jugada ' + x.veces + (x.veces === 1 ? ' vez' : ' veces') + (x.tipo === 'trivial' ? '' : ' · salen preguntas nuevas') : detalle(x)}</small></button>`).join('')}
-      ${sig || r.momento ? '' : ''}${!r.momento && sig ? `<button class="btn sec ronda" id="b-gracias" type="button" ${r.palabras ? '' : 'disabled'}>💛 Momento final<small>Palabras para los pastores y Torre de Gracia</small></button>` : ''}
+      ${sig || r.momento ? '' : ''}${!r.momento && sig ? `<button class="btn sec ronda" id="b-gracias" type="button">💛 Cierre<small>Gracias a los pastores y Torre de Gracia</small></button>` : ''}
     </div></details>
     <details><summary>Preparar las preguntas</summary><div class="form" style="margin-top:.7rem"><button class="btn sec" id="b-editor" type="button">✏️ Crear y editar preguntas</button></div></details>
     <details><summary>Enlaces para invitar y borrar ensayos</summary><div class="form" style="margin-top:.7rem">
       <div class="qr"><img alt="Código QR para entrar al juego" src="${BASE}api/qr?t=${encodeURIComponent(web)}"></div>
       <div class="enlace">${esc(web.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>
-      <p class="sub" style="font-size:.9rem;text-align:left"><b style="color:var(--ambar)">Enlace para el equipo</b> (con el recuadro secreto de «palabras para los pastores»). No lo mandes a los pastores:</p>
-      ${barraCompartir('🎄 ¡Esta noche jugamos! Entra desde tu móvil y apúntate. 🤫 Verás un recuadro para escribir unas palabras a los pastores: es sorpresa, no se lo digas.', web + '?equipo', 'Enviar al equipo')}
-      <p class="sub" style="font-size:.9rem;text-align:left"><b style="color:var(--ambar)">Enlace para los pastores</b> (sin ese recuadro):</p>
-      ${barraCompartir('🎄 Queridos pastores, esta noche jugamos. Entren aquí desde su móvil y apúntense:', web, 'Enviar a los pastores')}
+      ${barraCompartir('🎄 ¡Esta noche jugamos en la cena! Entra desde tu móvil y pon tu nombre:', web, 'Enviar el enlace')}
       <button class="btn sec" id="b-reset" type="button">Borrar puntos y rondas (tras un ensayo)</button>
       <button class="btn sec" id="b-reset2" type="button">Borrar todo, también los apuntados</button></div></details>
     <button class="btn sec" id="b-refrescar" type="button">↻ Actualizar</button>

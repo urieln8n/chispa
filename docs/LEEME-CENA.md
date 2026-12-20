@@ -1,6 +1,6 @@
 # Cena de Navidad · juego de los pastores (LEEME)
 
-Estado a 20 dic 2026. La cena es el lunes 21 dic 2026, 20:00, Pizzería La Pizza Loca (Creu Coberta 64, Barcelona).
+Estado a 20 dic 2026 (tarde). La cena es el lunes 21 dic 2026, 20:00, Pizzería La Pizza Loca (Creu Coberta 64, Barcelona).
 
 ## Lo esencial
 - Web: https://pastores.andresrendon.com (enlace de los pastores, sin recuadro secreto)
@@ -31,10 +31,12 @@ OJO: lo editado ahí se guarda en el servidor y MANDA sobre lo que hay en el có
 - `public/styles.css` — `tema-cena` (Navidad) y `tema-boca` (azul y oro, rondas de los pastores).
 - `public/cena-arte/` — fotos.
 
-## Guion actual (6 pasos)
-1. Calentamiento (8) · 2. Pastores: ¿cuánto sabemos de ellos? (3 escritas + 2 «quién de los dos») ·
-3. Pastores: ¡adivina quién! (6) · 4. Pastores: sobre su carácter (7) · 5. Pastores: con el corazón (7 tarjetas, sin puntos) ·
-6. Momento final. Juegos extra fuera del guion: «¿Quién dijo…?» y «¿Quién es más probable que…?».
+## Guion actual (5 pasos, desde el 20 dic por la tarde)
+1. Calentamiento (8) · 2. Pastores: ¡adivina quién! (5) · 3. Pastores: su forma de ser (5) · 4. Pastores: sobre su carácter (5) ·
+5. Cierre: gracias a los pastores y Torre de Gracia. Las 15 de los pastores son todas «¿quién de los dos?» (tipo `revela`).
+Juego extra fuera del guion: «¿Quién es más probable que…?».
+El registro pide SOLO el nombre. Ya no hay «para conocernos», sueños, palabras para los pastores ni «¿Quién dijo…?»;
+el enlace `?equipo` sigue funcionando pero es igual que el normal. Tampoco están las preguntas escritas ni «Con el corazón».
 
 ## Probar en local antes de subir
 `npx wrangler dev --env cena --port 8787 --ip 127.0.0.1` y Playwright a 390 px. Hay que borrar `.wrangler/state` al acabar.
