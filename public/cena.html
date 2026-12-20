@@ -120,10 +120,10 @@
   <p class="firma-eq">— El equipo de Evangelismo</p>
   <button class="btn" id="b-intro" type="button">Continuar ✨</button>
 </section>
-<section id="historia" aria-label="Torre de Gracia, nuestra meta">
+<section id="historia" aria-label="Nuestro castillo, nuestra meta">
   <div class="foto" id="h-foto"></div><div class="velo"></div>
   <div class="barras" id="h-barras"></div>
-  <div class="marca-t">Torre de Gracia · nuestra meta</div>
+  <div class="marca-t">Nuestro castillo · nuestra meta</div>
   <button class="cerrar" id="h-cerrar" type="button" aria-label="Cerrar">×</button>
   <button class="toca" id="h-izq" type="button" aria-label="Anterior"></button><button class="toca der" id="h-der" type="button" aria-label="Siguiente"></button>
   <div class="pie-h" id="h-pie"></div>
@@ -134,9 +134,9 @@
   <h1>Cena de <em>Navidad</em></h1>
   <p class="sub">Equipo de Evangelismo</p>
   <div class="etiqueta">Lunes<b>21</b><span>de diciembre</span></div>
-  <button class="torre" id="b-torre" type="button" aria-label="Ver nuestra meta: Torre de Gracia">
-    <img src="cena-arte/torre-tira.jpg" alt="Torre de Gracia" width="760" height="364" loading="lazy">
-    <span><small>Nuestra meta</small><b>Torre de Gracia</b><i>No tardará. Ya comenzó. · Ver el sueño ▸</i></span>
+  <button class="torre" id="b-torre" type="button" aria-label="Ver nuestra meta: nuestro castillo">
+    <img src="cena-arte/torre-tira.jpg" alt="Nuestro castillo" width="760" height="364" loading="lazy">
+    <span><small>Nuestra meta</small><b>Nuestro castillo</b><i>No tardará. Ya comenzó. · Ver el sueño ▸</i></span>
   </button>
   <div class="caja" id="caja"><div class="espera"><div class="puntos"><i></i><i></i><i></i></div></div></div>
   <button class="anf" id="b-anf" type="button">Soy el anfitrión</button>
@@ -170,7 +170,7 @@
 
 // Torre de Gracia: la historia de nuestra meta, como las historias del móvil (toca para avanzar)
 const TORRE = [
-  { f: 'torre-6.jpg', k: 'Nuestra meta', t: 'Torre de Gracia', p: 'El castillo ya es nuestro. Ahora, juntos, lo vamos a levantar.' },
+  { f: 'torre-6.jpg', k: 'Nuestra meta', t: 'Nuestro castillo', p: 'Ya es nuestro. Ahora, juntos, lo vamos a levantar.' },
   { f: 'torre-1.jpg', k: 'Ya comenzó', t: 'Piedra a piedra', p: 'Con planos, con manos y con mucha fe. Cada uno de nosotros pone algo.' },
   { f: 'torre-2.jpg', k: 'Así lo soñamos', t: 'Un lugar donde todos son bienvenidos', p: 'Desde el primer saludo en la entrada.' },
   { f: 'torre-3.jpg', k: 'Así lo soñamos', t: 'Puertas abiertas', p: 'Para cada persona que todavía no ha llegado.' },
@@ -282,8 +282,8 @@ async function verGracias(mom) {
       clearInterval(grTimer);
       caja.innerHTML = `<div class="gr"><div class="grande">💛</div><h2>Gracias, pastor Gustavo y pastora Valeria</h2><p class="sub">Son una bendición para nosotros.</p></div>
         ${GR.map(g => `<div class="tarjeta nota"><p>«${esc(g.texto)}»</p><b>— ${esc(g.nombre)}</b></div>`).join('')}
-        <div class="gr" style="padding-bottom:0"><small class="sub" style="color:var(--ambar);font-weight:800;letter-spacing:.08em;text-transform:uppercase">Y lo mejor está por venir</small><h2>Torre de Gracia</h2></div>
-        <img class="sueno" src="cena-arte/torre-final.jpg" alt="Torre de Gracia, el día de la inauguración" loading="lazy">
+        <div class="gr" style="padding-bottom:0"><small class="sub" style="color:var(--ambar);font-weight:800;letter-spacing:.08em;text-transform:uppercase">Y lo mejor está por venir</small><h2>Nuestro castillo</h2></div>
+        <img class="sueno" src="cena-arte/torre-final.jpg" alt="Nuestro castillo, el día de la inauguración" loading="lazy">
         <p class="sub" style="font-family:var(--tit);font-size:1.25rem;color:#fff">No tardará. Ya comenzó.</p>
         ${SU.length ? `<div class="gr" style="padding:.4rem 0 0"><h2 style="font-size:1.3rem">Lo que soñamos ver allí</h2></div>${SU.map(g => `<div class="tarjeta nota"><p>«${esc(g.texto)}»</p><b>— ${esc(g.nombre)}</b></div>`).join('')}` : ''}
         <button class="btn sec" type="button" onclick="historia()">Ver de nuevo nuestra meta ▸</button>`;
@@ -332,9 +332,9 @@ async function panelAnfitrion() {
   const marca = x => x.veces ? '✔' : x === sig ? '▶' : x.falta ? '⚠' : '○';
   let principal;
   if (abierta) principal = `<a class="btn paso-btn" href="cena-mando?pin=${a.pin}">▶ Volver al mando<small>«${esc(a.ronda || '')}» está en marcha</small></a>`;
-  else if (r.momento) principal = `<p class="guia-p">💛 El cierre está en todos los móviles: el agradecimiento a los pastores y Torre de Gracia.</p><button class="btn sec" id="b-gracias" type="button">Cerrar el cierre y volver</button>`;
+  else if (r.momento) principal = `<p class="guia-p">💛 El cierre está en todos los móviles: el agradecimiento a los pastores y nuestro castillo.</p><button class="btn sec" id="b-gracias" type="button">Cerrar el cierre y volver</button>`;
   else if (sig) principal = `<button class="btn paso-btn" type="button" data-paso="${sig.id}">▶ Paso ${idx + 1} de ${total}<small>${esc(sig.nombre)} · ${detalle(sig)}</small></button>`;
-  else principal = `<button class="btn paso-btn" id="b-gracias" type="button">💛 Paso ${total} de ${total}<small>Cierre: gracias a los pastores y Torre de Gracia</small></button>`;
+  else principal = `<button class="btn paso-btn" id="b-gracias" type="button">💛 Paso ${total} de ${total}<small>Cierre: gracias a los pastores y nuestro castillo</small></button>`;
   caja.innerHTML = `<div class="tarjeta form">
     <h2 style="font-size:1.3rem">Guion de la noche</h2>
     <p class="sub" style="font-size:.95rem">👥 <b>${r.invitados}</b> ${r.invitados === 1 ? 'persona apuntada' : 'personas apuntadas'}</p>
@@ -342,12 +342,12 @@ async function panelAnfitrion() {
     <div id="e-ronda" class="error"></div>
     ${bloqueadas.length && !abierta ? `<p class="sub" style="font-size:.85rem;color:#F7B4B6">Se salta por ahora: ${bloqueadas.map(x => '«' + esc(x.nombre) + '» (' + esc(x.falta) + ')').join('; ')}.</p>` : ''}
     <div class="guion">${pasos.map((x, k) => `<div class="${x.veces ? 'hecho' : x === sig ? 'ahora' : ''}"><i>${marca(x)}</i><span>${k + 1}. ${x.tema === 'boca' ? '💙💛 ' : ''}${esc(x.nombre)}</span></div>`).join('')}
-      <div class="${r.momento ? 'ahora' : ''}"><i>${r.momento ? '▶' : '○'}</i><span>${total}. 💛 Cierre: Torre de Gracia</span></div></div>
+      <div class="${r.momento ? 'ahora' : ''}"><i>${r.momento ? '▶' : '○'}</i><span>${total}. 💛 Cierre: nuestro castillo</span></div></div>
     <details><summary>Ver quién se ha apuntado</summary><div class="chips" style="margin-top:.6rem">${(r.lista || []).map(n => `<span>${esc(n)}</span>`).join('') || '<span>Aún nadie</span>'}</div></details>
     <details><summary>Juegos extra, repetir una ronda o cambiar el orden</summary><div class="form" style="margin-top:.7rem">
       <p class="sub" style="font-size:.85rem">«¿Quién es más probable que…?» es un juego extra del equipo, por si queréis seguir. No abras una ronda mientras otra está en marcha.</p>
       ${r.rondas.map(x => `<button class="btn sec ronda" type="button" data-r="${x.id}" ${x.falta || abierta ? 'disabled' : ''}>${x.tema === 'boca' ? '💙💛 ' : ''}${esc(x.nombre)}<small>${x.falta ? esc(x.falta) : x.veces ? 'Jugada ' + x.veces + (x.veces === 1 ? ' vez' : ' veces') + (x.tipo === 'trivial' ? '' : ' · salen preguntas nuevas') : detalle(x)}</small></button>`).join('')}
-      ${sig || r.momento ? '' : ''}${!r.momento && sig ? `<button class="btn sec ronda" id="b-gracias" type="button">💛 Cierre<small>Gracias a los pastores y Torre de Gracia</small></button>` : ''}
+      ${sig || r.momento ? '' : ''}${!r.momento && sig ? `<button class="btn sec ronda" id="b-gracias" type="button">💛 Cierre<small>Gracias a los pastores y nuestro castillo</small></button>` : ''}
     </div></details>
     <details><summary>Preparar las preguntas</summary><div class="form" style="margin-top:.7rem"><button class="btn sec" id="b-editor" type="button">✏️ Crear y editar preguntas</button></div></details>
     <details><summary>Enlaces para invitar y borrar ensayos</summary><div class="form" style="margin-top:.7rem">
