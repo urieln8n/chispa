@@ -210,7 +210,7 @@ export class Juego extends DurableObject {
       if (r && q.voto) { acierto = q.ganadoras.includes(r.opcion); ganados = acierto ? 600 : 0; } // en las votaciones no cuenta la rapidez
       else if (r && r.opcion === q.correcta) {
         acierto = true; p.racha++;
-        const frac = Math.min(r.ms / (q.tiempo * 1000), 1);
+        const frac = Math.min(r.ms / (Math.min(q.tiempo, 20) * 1000), 1);
         ganados = Math.round(1000 * (1 - frac / 2)) + Math.min(Math.max(p.racha - 1, 0), 5) * 100;
       } else p.racha = 0;
       p.puntos += ganados;
@@ -242,7 +242,8 @@ export class Juego extends DurableObject {
     for (const p of g.jugadores.values()) {
       const r = g.respuestas.get(p.id);
       if (r && !abierta) conteo[r.opcion]++;
-      const acierto = !!r && (abierta ? ganan.has(p.id) : buenas.includes(r.opcion)), ganados = acierto ? 1000 : 0;
+      const acierto = !!r && (abierta ? ganan.has(p.id) : buenas.includes(r.opcion)), ganados = !acierto ? 0 : abierta ? 1000 : 600 + Math.round(400 * (1 - Math.min(r.ms / 20000, 1)));
+      if (r) p.msTotal += r.ms; // desempate: a igualdad de puntos, gana quien ha tardado menos
       if (acierto) p.racha++; else p.racha = 0;
       p.puntos += ganados;
       p.historial[g.indice] = r ? { opcion: abierta ? -1 : r.opcion, ok: acierto, ms: r.ms } : null;

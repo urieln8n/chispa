@@ -158,6 +158,10 @@ function claveDeEstaPartida() {
   return '';
 }
 function iniciarMando() {
+  // En la cena el anfitrión lleva la ronda SOLO desde su mando (cena-mando). Si su móvil abre también esta página,
+  // aquí no se monta el mando automático: avanzaba las preguntas por su cuenta.
+  let esCena = MARCA.id === 'cena'; try { esCena = esCena || !!localStorage.getItem('cena-clave') || !!localStorage.getItem('cena-nombre'); } catch {}
+  if (esCena) return;
   const clave = claveDeEstaPartida(); if (!clave || MANDO.socket) return;
   const hs = MANDO.socket = conectarJuego(PIN);
   hs.on('connect', () => hs.emit('host:reanudar', { claveHost: clave }, r => {
