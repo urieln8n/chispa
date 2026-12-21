@@ -4,7 +4,7 @@
 // Una ronda «trivial» sin preguntas no se enseña al anfitrión (están pendientes de los datos de Andrés).
 export const CENA = {
   titulo: 'Cena de Navidad',
-  tiempo: 20,
+  tiempo: 3600, // sin límite práctico: la pregunta se cierra cuando responden todos o cuando el anfitrión la cierra
   porRonda: 8,
   rondas: [
     { id: 'calentamiento', nombre: 'Calentamiento: la cena', tipo: 'trivial', preguntas: [

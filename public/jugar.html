@@ -229,6 +229,7 @@ function mostrarPregunta(p) {
       <div class="resp ${una}">${p.opciones.map((o, i) => o ? `<button class="opcion op-${i}" data-i="${i}" aria-label="${NOMBRES_FORMA[i]}">${FORMAS[i]}<small>${esc(o)}</small></button>` : '').join('')}</div>`;
     const total = (p.restante ?? p.tiempo * 1000);
     const tb = $('#tb'); tb.style.width = (100 * total / (p.tiempo * 1000)) + '%';
+    if (p.tiempo >= 300) tb.parentNode.style.visibility = 'hidden'; // sin límite de tiempo: no se enseña la barra
     requestAnimationFrame(() => { tb.style.transitionDuration = total + 'ms'; tb.style.width = '0%'; });
     document.querySelectorAll('.resp .opcion').forEach(b => b.onclick = () => {
       if (navigator.vibrate) navigator.vibrate(30);

@@ -113,10 +113,12 @@ function pintar(soloMarcas) {
       <div class="enorme" id="resp">${E.respondieron}<span style="font-size:1.6rem;color:var(--suave)"> de ${n}</span></div><p class="nota">han respondido</p>
       <div class="ops">${q.opciones.map((o, i) => `<div class="op ${!q.voto && !q.tipo && i === q.correcta ? 'ok' : ''}"><span>${!q.voto && !q.tipo && i === q.correcta ? '✔ ' : ''}${esc(o)}</span></div>`).join('')}</div>
       <p class="nota">${q.tipo === 'abierta' ? 'Cada uno está escribiendo su respuesta. Que los pastores no digan nada todavía.' : q.tipo === 'revela' ? 'Cada uno toca lo que cree. Que los pastores no digan nada todavía.' : q.voto ? 'No hay respuesta correcta: puntúa quien vote como la mayoría.' : 'Solo tú ves cuál es la correcta.'} Se cierra sola cuando respondan todos o se acabe el tiempo.</p>`;
-    b = 'Cerrar la pregunta ya'; s = 'No hace falta pulsar: se cierra sola';
+    const sinLimite = (q.fin - (Date.now() - E.desfase)) > 5 * 60000; // sin tiempo: la cierra el anfitrión
+    b = sinLimite ? 'Cerrar la pregunta' : 'Cerrar la pregunta ya'; s = sinLimite ? 'Sin límite de tiempo: ciérrala cuando hayan respondido' : 'No hace falta pulsar: se cierra sola';
+    if (sinLimite) h = h.replace('<div class="reloj"><i id="reloj"></i></div>', '').replace('Se cierra sola cuando respondan todos o se acabe el tiempo.', 'No hay tiempo límite: se cierra sola cuando respondan todos, o la cierras tú con el botón.');
     const dur = Math.max(1, (q.fin - (Date.now() - E.desfase)));
     const total = dur; const t0 = Date.now();
-    tic = setInterval(() => { const r = $('#reloj'); if (!r) return; const queda = Math.max(0, total - (Date.now() - t0)); r.style.width = Math.min(100, queda / Math.max(total, 1) * 100) + '%'; sub.textContent = queda > 0 ? `Quedan ${Math.ceil(queda / 1000)} s · se cierra sola` : 'Cerrando…'; }, 250);
+    tic = setInterval(() => { const r = $('#reloj'); if (!r) return; const queda = Math.max(0, total - (Date.now() - t0)); r.style.width = Math.min(100, queda / Math.max(total, 1) * 100) + '%'; sub.textContent = sinLimite ? 'Sin límite de tiempo: ciérrala cuando hayan respondido' : queda > 0 ? `Quedan ${Math.ceil(queda / 1000)} s · se cierra sola` : 'Cerrando…'; }, 250);
   } else if (E.estado === 'revelar' && q && q.tipo === 'revela') {
     const c = E.conteo || q.opciones.map(() => 0), max = Math.max(1, ...c);
     h = `<p class="paso">Que lo revelen · ${E.indice + 1} de ${E.total}</p><h1>${esc(q.texto)}</h1>
@@ -163,7 +165,7 @@ function pintar(soloMarcas) {
   zona.querySelectorAll('[data-j]').forEach(x => x.onclick = () => { const i = x.dataset.j; SEL.has(i) ? SEL.delete(i) : SEL.add(i); pintar(true); });
   if ($('#dicho')) $('#dicho').oninput = () => { E.dicho = $('#dicho').value; };
   if (E.estado !== 'sala' && E.estado) boton.disabled = false;
-  boton.className = 'btn' + (E.estado === 'pregunta' ? ' sec' : '');
+  boton.className = 'btn' + (E.estado === 'pregunta' && !(E.q && E.q.tipo !== 'tarjeta' && (E.q.fin - (Date.now() - E.desfase)) > 5 * 60000) ? ' sec' : '');
   // Candado de un segundo tras cada cambio: un doble toque sin querer no salta dos pasos
   if (soloMarcas) { boton.disabled = false; return; }
   clearTimeout(candado); const habil = !boton.disabled; if (habil) { boton.disabled = true; candado = setTimeout(() => { boton.disabled = E.estado === 'sala' && nJug() < 1; }, 1100); }
